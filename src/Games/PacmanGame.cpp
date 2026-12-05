@@ -15,13 +15,11 @@ namespace
 	const uint32_t RELEASE_GHOST_TIME = 5000;
 	const std::string READY_STR = "Ready!";
 	const std::string GAME_OVER_STR = "Game Over";
-	const uint32_t LEVEL_STARTING_TIME = 300;
 }
 
 void PacmanGame::Init(GameController& controller)
 {
 	mReleaseGhostTimer = 0;
-	mLevelStartingTimer = 0;
 	mPacmanSpriteSheet.Load("PacmanSprites");
 	mPacman.Init(mPacmanSpriteSheet, App::Singleton().GetBasePath() + "res/Pacman_animations.txt", Vec2D::Zero(), PACMAN_MOVEMENT_SPEED, false);
 
@@ -81,13 +79,7 @@ void PacmanGame::Update(uint32_t dt)
 {
 	if (mGameState == PacmanGameState::LEVEL_STARTING)
 	{
-		mLevelStartingTimer += dt;
-
-		if (mLevelStartingTimer >= LEVEL_STARTING_TIME)
-		{
-			mLevelStartingTimer = 0;
-			mGameState = PacmanGameState::PLAY_GAME;
-		}
+		// Wait on the Ready! screen until the player presses a directional key
 	}
 	else if (mGameState == PacmanGameState::PLAY_GAME)
 	{
@@ -108,7 +100,8 @@ void PacmanGame::Update(uint32_t dt)
 			}
 
 			auto direction = ghostAI.Update(dt, mPacman, mLevel, mGhosts);
-			if ((ghost.IsReleased() && ghost.CanChangeDirection()) || (ghost.IsReleased() && ghostAI.WantsToLeavePen() && direction != PacmanMovement::NONE))
+			if ((ghost.IsReleased() && ghost.CanChangeDirection())
+				|| (ghost.IsReleased() && (ghostAI.WantsToLeavePen() || (ghostAI.IsEnteringPen() && ghost.GetMovementDirection() == PacmanMovement::NONE)) && direction != PacmanMovement::NONE))
 			{
 				if (direction != ghost.GetMovementDirection())
 				{
@@ -243,7 +236,7 @@ void PacmanGame::ResetGame()
 void PacmanGame::ResetLevel()
 {
     mReleaseGhostTimer = 0;
-    mLevelStartingTimer = 0;
+	mPressedDirection = PacmanMovement::NONE;
 	mGameState = PacmanGameState::LEVEL_STARTING;
 	mPacman.MoveTo(mLevel.GetPacmanSpawnLocation());
 	mPacman.ResetToFirstAnimation();
@@ -272,6 +265,10 @@ void PacmanGame::HandleGameControllerState(uint32_t dt, InputState state, Pacman
 	if (GameController::IsPressed(state))
 	{
 		mPressedDirection = direction;
+		if (mGameState == PacmanGameState::LEVEL_STARTING)
+		{
+			mGameState = PacmanGameState::PLAY_GAME;
+		}
 	}
 	else if (GameController::IsReleased(state) && mPressedDirection == direction)
 	{
@@ -289,13 +286,16 @@ void PacmanGame::SetupGhosts()
 	mGhosts.resize(NUM_GHOSTS);
 	mGhostsAIs.resize(NUM_GHOSTS);
 
+	const Vec2D& penCenter = mLevel.GetGhostSpawnPoints()[PINKY];
+	const Vec2D& penExit = mLevel.GetGhostSpawnPoints()[BLINKY];
+
 	Ghost blinky;
 	blinky.Init(mPacmanSpriteSheet, App::Singleton().GetBasePath() + "res/Ghost_animations.txt", mLevel.GetGhostSpawnPoints()[BLINKY], GHOST_MOVEMENT_SPEED, true, Color::Red());
 	blinky.SetMovementDirection(PacmanMovement::LEFT);
 	mGhosts[BLINKY] = blinky;
 
 	auto blinkyAI = GhostAI();
-	blinkyAI.Init(mGhosts[BLINKY], blinky.GetBoundingBox().GetWidth(), BLINKY_SCATTER_POS, mLevel.GetGhostSpawnPoints()[PINKY], mLevel.GetGhostSpawnPoints()[BLINKY], BLINKY);
+	blinkyAI.Init(mGhosts[BLINKY], blinky.GetBoundingBox().GetWidth(), BLINKY_SCATTER_POS, penCenter, penCenter, penExit, BLINKY);
 
 	mGhostsAIs[BLINKY] = blinkyAI;
 
@@ -305,7 +305,7 @@ void PacmanGame::SetupGhosts()
 	mGhosts[PINKY] = pinky;
 
 	auto pinkyAI = GhostAI();
-	pinkyAI.Init(mGhosts[PINKY], pinky.GetBoundingBox().GetWidth(), PINKY_SCATTER_POS, mLevel.GetGhostSpawnPoints()[PINKY], mLevel.GetGhostSpawnPoints()[BLINKY], PINKY);
+	pinkyAI.Init(mGhosts[PINKY], pinky.GetBoundingBox().GetWidth(), PINKY_SCATTER_POS, penCenter, mLevel.GetGhostSpawnPoints()[PINKY], penExit, PINKY);
 
 	mGhostsAIs[PINKY] = pinkyAI;
 
@@ -315,7 +315,7 @@ void PacmanGame::SetupGhosts()
 	mGhosts[INKY] = inky;
 
 	auto inkyAI = GhostAI();
-	inkyAI.Init(mGhosts[INKY], inky.GetBoundingBox().GetWidth(), INKY_SCATTER_POS, mLevel.GetGhostSpawnPoints()[PINKY], mLevel.GetGhostSpawnPoints()[BLINKY], INKY);
+	inkyAI.Init(mGhosts[INKY], inky.GetBoundingBox().GetWidth(), INKY_SCATTER_POS, penCenter, mLevel.GetGhostSpawnPoints()[INKY], penExit, INKY);
 
 	mGhostsAIs[INKY] = inkyAI;
 
@@ -325,7 +325,7 @@ void PacmanGame::SetupGhosts()
 	mGhosts[CLYDE] = clyde;
 
 	auto clydeAI = GhostAI();
-	clydeAI.Init(mGhosts[CLYDE], clyde.GetBoundingBox().GetWidth(), CLYDE_SCATTER_POS, mLevel.GetGhostSpawnPoints()[PINKY], mLevel.GetGhostSpawnPoints()[BLINKY], CLYDE);
+	clydeAI.Init(mGhosts[CLYDE], clyde.GetBoundingBox().GetWidth(), CLYDE_SCATTER_POS, penCenter, mLevel.GetGhostSpawnPoints()[CLYDE], penExit, CLYDE);
 
 	mGhostsAIs[CLYDE] = clydeAI;
 

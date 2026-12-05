@@ -53,6 +53,7 @@ private:
 		int pinkySpawnPoint = 0;
 		int clydeSpawnPoint = 0;
 		int isGate = 0;
+		int isNoUp = 0;
 		char teleportToSymbol = 0;
 		char symbol = '-';
 	};
@@ -103,6 +104,7 @@ private:
 	std::vector<Pellet> mPellets;
 
 	std::vector<Excluder> mGate;
+	std::vector<AARectangle> mNoUpZones;
 
 	Vec2D mPacmanSpawnLocation;
 	Vec2D mLayoutOffset;

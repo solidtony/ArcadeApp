@@ -245,6 +245,20 @@ bool PacmanLevel::WillCollide(const Ghost& ghost, const GhostAI& ghostAI, Pacman
 		}
 	}
 
+	if (direction == PacmanMovement::UP
+		&& ghost.GetMovementDirection() != PacmanMovement::UP
+		&& ghost.IsAlive()
+		&& !(ghostAI.IsEnteringPen() || ghostAI.WantsToLeavePen()))
+	{
+		for (const auto& noUpZone : mNoUpZones)
+		{
+			if (noUpZone.Intersects(bbox))
+			{
+				return true;
+			}
+		}
+	}
+
 	return false;
 }
 
@@ -556,6 +570,14 @@ bool PacmanLevel::LoadLevel(const std::string& levelPath)
 	};
 	fileLoader.AddCommand(tileGateCommand);
 
+	Command tileNoUpCommand;
+	tileNoUpCommand.command = "tile_no_up";
+	tileNoUpCommand.parseFunc = [this](ParseFuncParams params)
+	{
+		mTiles.back().isNoUp = FileCommandLoader::ReadInt(params);
+	};
+	fileLoader.AddCommand(tileNoUpCommand);
+
 	Command layoutCommand;
 	layoutCommand.command = "layout";
 	layoutCommand.commandType = COMMAND_MULTI_LINE;
@@ -610,6 +632,10 @@ bool PacmanLevel::LoadLevel(const std::string& levelPath)
 				if (tile->excludePelletTile > 0)
 				{
 					mExclusionTiles.push_back(*tile);
+				}
+				if (tile->isNoUp > 0)
+				{
+					mNoUpZones.push_back(AARectangle(Vec2D(startingX, layoutOffset.GetY()), tile->width, static_cast<int>(mTileHeight)));
 				}
 
 				startingX += tile->width;

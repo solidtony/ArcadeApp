@@ -14,13 +14,14 @@ namespace
 	const uint32_t SCATTER_MODE_DURATION = 10000;
 }
 
-GhostAI::GhostAI() :mnoptrGhost(nullptr)
+GhostAI::GhostAI() :mnoptrGhost(nullptr), mMovingToPenSpot(false)
 {
 
 }
 
-void GhostAI::Init(Ghost& ghost, uint32_t lookAheadDistance, const Vec2D& scatterTarget, const Vec2D& ghostPenTarget, const Vec2D& ghostExitPenPosition, GhostName name)
+void GhostAI::Init(Ghost& ghost, uint32_t lookAheadDistance, const Vec2D& scatterTarget, const Vec2D& ghostPenCenter, const Vec2D& ghostPenTarget, const Vec2D& ghostExitPenPosition, GhostName name)
 {
+	mGhostPenCenter = ghostPenCenter;
 	mGhostPenTarget = ghostPenTarget;
 	mGhostExitPenPosition = ghostExitPenPosition;
 	mScatterTarget = scatterTarget;
@@ -30,6 +31,7 @@ void GhostAI::Init(Ghost& ghost, uint32_t lookAheadDistance, const Vec2D& scatte
 	std::random_device r;
 	mAIRandomGenerator.seed(r());
 	mTimer = 0;
+	mMovingToPenSpot = false;
 	SetState(GhostAIState::SCATTER);
 	mLastState = GhostAIState::SCATTER;
 }
@@ -57,13 +59,39 @@ PacmanMovement GhostAI::Update(uint32_t dt, const Pacman& pacman, const PacmanLe
 
 		}
 
-		if (mState == GhostAIState::GO_TO_PEN && mnoptrGhost->Position() == mGhostPenTarget)
+		if (mState == GhostAIState::GO_TO_PEN)
 		{
-			SetState(GhostAIState::IN_PEN);
+			if (!mMovingToPenSpot && mnoptrGhost->Position() == mGhostPenCenter)
+			{
+				if (mGhostPenTarget == mGhostPenCenter)
+				{
+					SetState(GhostAIState::IN_PEN);
+					mnoptrGhost->SetGhostState(GhostState::ALIVE);
+					mnoptrGhost->Stop();
+					return PacmanMovement::NONE;
+				}
+				else
+				{
+					mMovingToPenSpot = true;
+					ChangeTarget(mGhostPenTarget);
+				}
+			}
 
-			mnoptrGhost->SetGhostState(GhostState::ALIVE);
+			if (mMovingToPenSpot)
+			{
+				if (mnoptrGhost->Position() == mGhostPenTarget)
+				{
+					mMovingToPenSpot = false;
+					SetState(GhostAIState::IN_PEN);
+					mnoptrGhost->SetGhostState(GhostState::ALIVE);
+					mnoptrGhost->Stop();
+					return PacmanMovement::NONE;
+				}
 
-			return PacmanMovement::NONE;
+				return (mGhostPenTarget.GetX() < mnoptrGhost->Position().GetX())
+					? PacmanMovement::LEFT
+					: PacmanMovement::RIGHT;
+			}
 		}
 
 		if (mState == GhostAIState::EXIT_PEN && mnoptrGhost->Position() == mGhostExitPenPosition)
@@ -235,6 +263,7 @@ void GhostAI::SetState(GhostAIState state)
 	}
 
 	mState = state;
+	mMovingToPenSpot = false;
 
 	switch (state) {
 	case GhostAIState::IN_PEN:
@@ -242,7 +271,7 @@ void GhostAI::SetState(GhostAIState state)
 		break;
 	case GhostAIState::GO_TO_PEN:
 	{
-		Vec2D target = { mGhostPenTarget.GetX() + mnoptrGhost->GetBoundingBox().GetWidth() / 2, mGhostPenTarget.GetY() - mnoptrGhost->GetBoundingBox().GetHeight() / 2 };
+		Vec2D target = { mGhostPenCenter.GetX() + mnoptrGhost->GetBoundingBox().GetWidth() / 2, mGhostPenCenter.GetY() - mnoptrGhost->GetBoundingBox().GetHeight() / 2 };
 
 		ChangeTarget(target);
 	}

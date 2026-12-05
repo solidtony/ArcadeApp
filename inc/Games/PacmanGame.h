@@ -43,6 +43,5 @@ private:
 	std::vector<GhostAI> mGhostsAIs;
 	uint32_t mReleaseGhostTimer;
 	PacmanGameState mGameState;
-	uint32_t mLevelStartingTimer;
 	AARectangle mStringRect;
 };

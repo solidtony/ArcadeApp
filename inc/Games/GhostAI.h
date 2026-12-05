@@ -23,7 +23,7 @@ class GhostAI : public GhostDelegate
 {
 public:
 	GhostAI();
-	void Init(Ghost& ghost, uint32_t lookAheadDistance, const Vec2D& scatterTarget, const Vec2D& ghostPenTarget, const Vec2D& ghostExitPenPosition, GhostName name);
+	void Init(Ghost& ghost, uint32_t lookAheadDistance, const Vec2D& scatterTarget, const Vec2D& ghostPenCenter, const Vec2D& ghostPenTarget, const Vec2D& ghostExitPenPosition, GhostName name);
 
 	PacmanMovement Update(uint32_t dt, const Pacman& pacman, const PacmanLevel& level, const std::vector<Ghost>& ghosts);
 	void Draw(Screen& screen);
@@ -43,6 +43,7 @@ private:
 	Vec2D GetChaseTarget(uint32_t dt, const Pacman& pacman, const PacmanLevel& level, const std::vector<Ghost>& ghosts);
 
 	Vec2D mGhostExitPenPosition;
+	Vec2D mGhostPenCenter;
 	Vec2D mGhostPenTarget;
 	Vec2D mScatterTarget;
 	Vec2D mTarget;
@@ -53,4 +54,5 @@ private:
 	GhostAIState mState;
 	GhostAIState mLastState;
 	uint64_t mTimer;
+	bool mMovingToPenSpot;
 };

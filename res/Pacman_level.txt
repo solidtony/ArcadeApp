@@ -17,6 +17,19 @@
 :tile_exclude_pellet 1
 
 :tile
+:tile_symbol u
+:tile_collision 0
+:tile_width 8
+:tile_exclude_pellet 1
+:tile_no_up 1
+
+:tile
+:tile_symbol n
+:tile_collision 0
+:tile_width 8
+:tile_no_up 1
+
+:tile
 :tile_symbol b
 :tile_collision 0
 :tile_width 8
@@ -112,7 +125,7 @@ oooos---------------------------s
 oooos--www--w--wwwwwww--w--www--s
 oooos-------w-----w-----w-------s
 oooos-------w-----w-----w-------s
-ooooswwwww--wwwwoowoowwww--wwwwws
+ooooswwwww--wwwwuuwuuwwww--wwwwws
 ooooeoooow--wooooobooooow--wooooe
 ooooeoooow--wooooooooooow--wooooe
 wwwwswwwww--wooswwggwwsoow--wwwwwswww
@@ -124,7 +137,7 @@ ooooeoooow--wooooooooooow--wooooe
 ooooswwwww--woowwwwwwwoow--wwwwws
 oooos-------------w-------------s
 oooos-------------w-------------s
-oooos--www--wwww--w--wwww--www--s
+oooos--www--wwwwnnwnnwwww--www--s
 oooos----w--------p--------w----s
 oooos----w--------o--------w----s
 oooosww--w--w--wwwwwww--w--w--wws
