@@ -5,8 +5,6 @@ add_library(${PROJECT_NAME} SHARED
     Button.cpp
 )
 
-set_target_properties(${PROJECT_NAME} PROPERTIES INSTALL_RPATH "$ORIGIN")
-
 target_include_directories(${PROJECT_NAME} PRIVATE
     ${SDL2_INCLUDE_DIRS}
 

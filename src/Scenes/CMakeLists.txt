@@ -8,8 +8,6 @@ add_library(${PROJECT_NAME} SHARED
     PacmanStartScene.cpp
 )
 
-set_target_properties(${PROJECT_NAME} PROPERTIES INSTALL_RPATH "$ORIGIN")
-
 target_include_directories(${PROJECT_NAME} PRIVATE
     ${CMAKE_SOURCE_DIR}/inc
 )
