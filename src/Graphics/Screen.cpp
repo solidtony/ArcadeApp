@@ -314,50 +314,138 @@ void Screen::Draw(const Star& star, const Color& color, bool fill, const Color& 
 
 void Screen::Draw(const BMPImage& image, const Sprite& sprite, const Vec2D& pos, const Color& overlayColor)
 {
-	float rVal = static_cast<float>(overlayColor.GetRed()) / 255.f;
-	float gVal = static_cast<float>(overlayColor.GetGreen()) / 255.f;
-	float bVal = static_cast<float>(overlayColor.GetBlue()) / 255.f;
-	float aVal = static_cast<float>(overlayColor.GetAlpha()) / 255.f;
+	assert(moptrWindow);
+	if (moptrWindow == nullptr) { return; }
 
+	const uint32_t spriteWidth = sprite.width;
+	const uint32_t spriteHeight = sprite.height;
+	const uint32_t imageWidth = image.GetWidth();
+	const uint32_t imageHeight = image.GetHeight();
 
-	uint32_t width = sprite.width;
-	uint32_t height = sprite.height;
-
-	const std::vector<Color>& pixels = image.GetPixels();
-
-	Vec2D topLeft = pos;
-	Vec2D topRight = pos + Vec2D(width, 0);
-	Vec2D bottomLeft = pos + Vec2D(0, height);
-	Vec2D bottomRight = pos + Vec2D(width, height);
-
-	std::vector<Vec2D> points = { topLeft, bottomLeft, bottomRight, topRight };
-
-	Vec2D xAxis = topRight - topLeft;
-	Vec2D yAxis = bottomLeft - topLeft;
-
-	const float invXAxisLengthSq = 1.0f / xAxis.Mag2();
-	const float invYAxisLengthSq = 1.0f / yAxis.Mag2();
-
-	FillPoly(points, [&](uint32_t px, uint32_t py)
+	if (spriteWidth == 0 || spriteHeight == 0 || imageWidth == 0 || imageHeight == 0)
 	{
-		Vec2D p = { static_cast<float>(px), static_cast<float>(py) };
-		Vec2D d = p - topLeft;
+		return;
+	}
 
-		float u = invXAxisLengthSq * d.Dot(xAxis);
-		float v = invYAxisLengthSq * d.Dot(yAxis);
+	if (sprite.xPos >= imageWidth || sprite.yPos >= imageHeight)
+	{
+		return;
+	}
 
-		u = Clamp(u, 0.0f, 1.0f);
-		v = Clamp(v, 0.0f, 1.0f);
+	SDL_Surface* surface = mBackBuffer.GetSurface();
+	if (surface == nullptr) { return; }
 
-		float tx = roundf(u * static_cast<float>(sprite.width));
-		float ty = roundf(v * static_cast<float>(sprite.height));
+	const int startX = static_cast<int>(pos.GetX());
+	const int startY = static_cast<int>(pos.GetY());
 
-		Color imageColor = pixels[GetIndex(image.GetWidth(), ty + sprite.yPos, tx + sprite.xPos)];
+	const int minX = std::max(0, startX);
+	const int minY = std::max(0, startY);
+	const int maxX = std::min(std::min(surface->w, startX + static_cast<int>(spriteWidth)),
+		startX + static_cast<int>(imageWidth - sprite.xPos));
+	const int maxY = std::min(std::min(surface->h, startY + static_cast<int>(spriteHeight)),
+		startY + static_cast<int>(imageHeight - sprite.yPos));
 
-		Color newColor = { static_cast<uint8_t>(imageColor.GetRed()*rVal), static_cast<uint8_t>(imageColor.GetGreen()*gVal), static_cast<uint8_t>(imageColor.GetBlue()*bVal), static_cast<uint8_t>(imageColor.GetAlpha()*aVal) };
+	if (minX >= maxX || minY >= maxY)
+	{
+		return;
+	}
 
-		return newColor;
-	});
+	const std::vector<Color>& srcPixels = image.GetPixels();
+	const bool hasOverlay = (overlayColor != Color::White());
+
+	uint8_t ovR = 255, ovG = 255, ovB = 255, ovA = 255;
+	if (hasOverlay)
+	{
+		SDL_GetRGBA(overlayColor.GetPixelColor(), mPixelFormat, &ovR, &ovG, &ovB, &ovA);
+	}
+
+	const uint32_t rMask = mPixelFormat->Rmask;
+	const uint32_t gMask = mPixelFormat->Gmask;
+	const uint32_t bMask = mPixelFormat->Bmask;
+	const uint32_t aMask = mPixelFormat->Amask;
+	const uint8_t rShift = mPixelFormat->Rshift;
+	const uint8_t gShift = mPixelFormat->Gshift;
+	const uint8_t bShift = mPixelFormat->Bshift;
+	const uint8_t aShift = mPixelFormat->Ashift;
+	const uint32_t opaqueAlphaBits = 255u << aShift;
+
+	SDL_LockSurface(surface);
+	uint8_t* dstBase = static_cast<uint8_t*>(surface->pixels);
+
+	for (int py = minY; py < maxY; ++py)
+	{
+		const uint32_t srcRowOffset = (sprite.yPos + static_cast<uint32_t>(py - startY)) * imageWidth + sprite.xPos;
+		uint32_t* dstRow = reinterpret_cast<uint32_t*>(dstBase + py * surface->pitch);
+
+		for (int px = minX; px < maxX; ++px)
+		{
+			const uint32_t srcRaw = srcPixels[srcRowOffset + static_cast<uint32_t>(px - startX)].GetPixelColor();
+			uint32_t sa = (srcRaw & aMask) >> aShift;
+
+			if (sa == 0)
+			{
+				continue;
+			}
+
+			if (!hasOverlay)
+			{
+				if (sa == 255u)
+				{
+					dstRow[px] = srcRaw;
+					continue;
+				}
+
+				const uint32_t sr = (srcRaw & rMask) >> rShift;
+				const uint32_t sg = (srcRaw & gMask) >> gShift;
+				const uint32_t sb = (srcRaw & bMask) >> bShift;
+
+				const uint32_t dstRaw = dstRow[px];
+				const uint32_t dr = (dstRaw & rMask) >> rShift;
+				const uint32_t dg = (dstRaw & gMask) >> gShift;
+				const uint32_t db = (dstRaw & bMask) >> bShift;
+				const uint32_t invA = 255u - sa;
+
+				const uint32_t outR = (sr * sa + dr * invA) / 255u;
+				const uint32_t outG = (sg * sa + dg * invA) / 255u;
+				const uint32_t outB = (sb * sa + db * invA) / 255u;
+
+				dstRow[px] = (outR << rShift) | (outG << gShift) | (outB << bShift) | opaqueAlphaBits;
+			}
+			else
+			{
+				const uint32_t sr = (((srcRaw & rMask) >> rShift) * ovR) / 255u;
+				const uint32_t sg = (((srcRaw & gMask) >> gShift) * ovG) / 255u;
+				const uint32_t sb = (((srcRaw & bMask) >> bShift) * ovB) / 255u;
+				sa = (sa * ovA) / 255u;
+
+				if (sa == 0)
+				{
+					continue;
+				}
+
+				if (sa == 255u)
+				{
+					dstRow[px] = (sr << rShift) | (sg << gShift) | (sb << bShift) | opaqueAlphaBits;
+				}
+				else
+				{
+					const uint32_t dstRaw = dstRow[px];
+					const uint32_t dr = (dstRaw & rMask) >> rShift;
+					const uint32_t dg = (dstRaw & gMask) >> gShift;
+					const uint32_t db = (dstRaw & bMask) >> bShift;
+					const uint32_t invA = 255u - sa;
+
+					const uint32_t outR = (sr * sa + dr * invA) / 255u;
+					const uint32_t outG = (sg * sa + dg * invA) / 255u;
+					const uint32_t outB = (sb * sa + db * invA) / 255u;
+
+					dstRow[px] = (outR << rShift) | (outG << gShift) | (outB << bShift) | opaqueAlphaBits;
+				}
+			}
+		}
+	}
+
+	SDL_UnlockSurface(surface);
 }
 
 void Screen::Draw(const SpriteSheet& spriteSheet, const std::string& spriteName, const Vec2D& pos, const Color& overlayColor)

@@ -21,6 +21,7 @@ namespace
 void PacmanGame::Init(GameController& controller)
 {
 	mReleaseGhostTimer = 0;
+	mLevelStartingTimer = 0;
 	mPacmanSpriteSheet.Load("PacmanSprites");
 	mPacman.Init(mPacmanSpriteSheet, App::Singleton().GetBasePath() + "res/Pacman_animations.txt", Vec2D::Zero(), PACMAN_MOVEMENT_SPEED, false);
 
@@ -242,6 +243,7 @@ void PacmanGame::ResetGame()
 void PacmanGame::ResetLevel()
 {
     mReleaseGhostTimer = 0;
+    mLevelStartingTimer = 0;
 	mGameState = PacmanGameState::LEVEL_STARTING;
 	mPacman.MoveTo(mLevel.GetPacmanSpawnLocation());
 	mPacman.ResetToFirstAnimation();

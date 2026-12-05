@@ -112,17 +112,26 @@ uint8_t Color::GetAlpha() const
 Color Color::Evaluate1MinuesSourceAlpha(const Color& source, const Color& destination)
 {
 	// SourceRGB * sourceAlpha + DestinationRGB * (1 - sourceAlpha)
-	uint8_t alpha = source.GetAlpha();
+	uint8_t sr, sg, sb, sa;
+	SDL_GetRGBA(source.mColor, mFormat, &sr, &sg, &sb, &sa);
 
-	float sourceAlpha = float(alpha) / 255.0f;
-	float destAlpha = 1.0f - sourceAlpha;
+	if (sa == 255)
+	{
+		return source;
+	}
 
-	Color outColor;
+	if (sa == 0)
+	{
+		return destination;
+	}
 
-	outColor.SetAlpha(255);
-	outColor.SetRed( static_cast<uint8_t>(static_cast<float>(source.GetRed()) * sourceAlpha + destination.GetRed() * destAlpha) );
-	outColor.SetGreen( static_cast<uint8_t>(static_cast<float>(source.GetGreen()) * sourceAlpha + destination.GetGreen() * destAlpha) );
-	outColor.SetBlue( static_cast<uint8_t>(static_cast<float>(source.GetBlue()) * sourceAlpha + destination.GetBlue() * destAlpha) );
+	uint8_t dr, dg, db, da;
+	SDL_GetRGBA(destination.mColor, mFormat, &dr, &dg, &db, &da);
 
-	return outColor;
+	uint32_t invAlpha = 255u - sa;
+	uint8_t r = static_cast<uint8_t>((static_cast<uint32_t>(sr) * sa + static_cast<uint32_t>(dr) * invAlpha) / 255u);
+	uint8_t g = static_cast<uint8_t>((static_cast<uint32_t>(sg) * sa + static_cast<uint32_t>(dg) * invAlpha) / 255u);
+	uint8_t b = static_cast<uint8_t>((static_cast<uint32_t>(sb) * sa + static_cast<uint32_t>(db) * invAlpha) / 255u);
+
+	return Color(r, g, b, 255);
 }

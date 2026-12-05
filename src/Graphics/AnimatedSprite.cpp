@@ -46,7 +46,7 @@ void AnimatedSprite::SetAnimation(const std::string& animationName, bool looped)
 
 Vec2D AnimatedSprite::Size() const
 {
-	return mAnimationPlayer.GetCurrentAnimationFrame().size;
+	return mAnimationPlayer.GetCurrentAnimationSize();
 }
 
 void AnimatedSprite::Stop()
@@ -56,7 +56,8 @@ void AnimatedSprite::Stop()
 
 const AARectangle AnimatedSprite::GetBoundingBox() const
 {
-	AARectangle bbox = { mPosition, static_cast<unsigned int>(Size().GetX()), static_cast<unsigned int>(Size().GetY()) };
+	Vec2D size = Size();
+	AARectangle bbox = { mPosition, static_cast<unsigned int>(size.GetX()), static_cast<unsigned int>(size.GetY()) };
 
 	return bbox;
 }

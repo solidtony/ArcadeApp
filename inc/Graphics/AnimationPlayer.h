@@ -17,6 +17,7 @@ public:
 	void Update(uint32_t dt);
 
 	AnimationFrame GetCurrentAnimationFrame() const;
+	Vec2D GetCurrentAnimationSize() const;
 
 	inline bool IsFinishedPlaying() const { return mIsFinishedPlaying; }
 	inline uint32_t GetCurrentFrameNumber() const { return mFrame; }

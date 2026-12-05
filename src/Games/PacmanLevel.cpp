@@ -38,36 +38,44 @@ bool PacmanLevel::Init(const std::string& levelPath, const SpriteSheet* noptrSpr
 
 void PacmanLevel::Update(uint32_t dt, Pacman& pacman, std::vector<Ghost>& ghosts, std::vector<GhostAI>& ghostsAIs)
 {
+	AARectangle pacmanBBox = pacman.GetBoundingBox();
+	std::vector<AARectangle> ghostBBoxes;
+	ghostBBoxes.reserve(ghosts.size());
+	for (const auto& ghost : ghosts)
+	{
+		ghostBBoxes.push_back(ghost.GetBoundingBox());
+	}
+
+	BoundaryEdge edge;
 	for (const auto& wall : mWalls)
 	{
-		BoundaryEdge edge;
-
-		if (wall.HasCollided(pacman.GetBoundingBox(), edge))
+		if (wall.HasCollided(pacmanBBox, edge))
 		{
-			Vec2D offset = wall.GetCollisionOffset(pacman.GetBoundingBox());
+			Vec2D offset = wall.GetCollisionOffset(pacmanBBox);
 			pacman.MoveBy(offset);
 			pacman.Stop();
+			pacmanBBox = pacman.GetBoundingBox();
 		}
 
-		for (auto& ghost : ghosts)
+		for (size_t i = 0; i < ghosts.size(); ++i)
 		{
-			if (wall.HasCollided(ghost.GetBoundingBox(), edge))
+			if (wall.HasCollided(ghostBBoxes[i], edge))
 			{
-				Vec2D offset = wall.GetCollisionOffset(ghost.GetBoundingBox());
-				ghost.MoveBy(offset);
-				ghost.Stop();
+				Vec2D offset = wall.GetCollisionOffset(ghostBBoxes[i]);
+				ghosts[i].MoveBy(offset);
+				ghosts[i].Stop();
+				ghostBBoxes[i] = ghosts[i].GetBoundingBox();
 			}
 		}
 	}
 	for (const auto& gate : mGate)
 	{
-		BoundaryEdge edge;
-
-		if (gate.HasCollided(pacman.GetBoundingBox(), edge))
+		if (gate.HasCollided(pacmanBBox, edge))
 		{
-			Vec2D offset = gate.GetCollisionOffset(pacman.GetBoundingBox());
+			Vec2D offset = gate.GetCollisionOffset(pacmanBBox);
 			pacman.MoveBy(offset);
 			pacman.Stop();
+			pacmanBBox = pacman.GetBoundingBox();
 		}
 
 		for (size_t i = 0; i < NUM_GHOSTS; ++i)
@@ -75,17 +83,18 @@ void PacmanLevel::Update(uint32_t dt, Pacman& pacman, std::vector<Ghost>& ghosts
 			GhostAI& ghostAI = ghostsAIs[i];
 			Ghost& ghost = ghosts[i];
 
-			if (!(ghostAI.WantsToLeavePen() || ghostAI.IsEnteringPen()) && gate.HasCollided(ghost.GetBoundingBox(), edge))
+			if (!(ghostAI.WantsToLeavePen() || ghostAI.IsEnteringPen()) && gate.HasCollided(ghostBBoxes[i], edge))
 			{
-				Vec2D offset = gate.GetCollisionOffset(ghost.GetBoundingBox());
+				Vec2D offset = gate.GetCollisionOffset(ghostBBoxes[i]);
 				ghost.MoveBy(offset);
 				ghost.Stop();
+				ghostBBoxes[i] = ghost.GetBoundingBox();
 			}
 		}
 	}
 
 
-	for (Tile t : mTiles)
+	for (const Tile& t : mTiles)
 	{
 		if (t.isTeleportTile)
 		{
@@ -96,27 +105,30 @@ void PacmanLevel::Update(uint32_t dt, Pacman& pacman, std::vector<Ghost>& ghosts
 
 			if (teleportToTile->isTeleportTile)
 			{
-				if (teleportTileAABB.Intersects(pacman.GetBoundingBox()))
+				if (teleportTileAABB.Intersects(pacmanBBox))
 				{
 					pacman.MoveTo(teleportToTile->position + teleportToTile->offset);
+					pacmanBBox = pacman.GetBoundingBox();
 				}
 
-				for (auto& ghost : ghosts)
+				for (size_t i = 0; i < ghosts.size(); ++i)
 				{
-					if (teleportTileAABB.Intersects(ghost.GetBoundingBox()))
+					if (teleportTileAABB.Intersects(ghostBBoxes[i]))
 					{
-						ghost.MoveTo(teleportToTile->position + teleportToTile->offset);
+						ghosts[i].MoveTo(teleportToTile->position + teleportToTile->offset);
+						ghostBBoxes[i] = ghosts[i].GetBoundingBox();
 					}
 				}
 			}
 		}
 	}
 
+	AARectangle pacmanEatingBBox = pacman.GetEatingBoundingBox();
 	for (auto& pellet : mPellets)
 	{
 		if (!pellet.isEaten)
 		{
-			if (pacman.GetEatingBoundingBox().Intersects(pellet.mBBox))
+			if (pacmanEatingBBox.Intersects(pellet.mBBox))
 			{
 				pellet.isEaten = true;
 
@@ -141,7 +153,7 @@ void PacmanLevel::Update(uint32_t dt, Pacman& pacman, std::vector<Ghost>& ghosts
 
 	if (mBonusItem.spawned && !mBonusItem.eaten)
 	{
-		if (pacman.GetEatingBoundingBox().Intersects(mBonusItem.bbox))
+		if (pacmanEatingBBox.Intersects(mBonusItem.bbox))
 		{
 			mBonusItem.eaten = true;
 			pacman.AteItem(mBonusItem.score);

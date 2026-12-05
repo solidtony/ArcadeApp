@@ -95,3 +95,13 @@ AnimationFrame AnimationPlayer::GetCurrentAnimationFrame() const
 
 	return mAnimations[mCurrentAnimation].GetAnimationFrame(GetCurrentFrameNumber());
 }
+
+Vec2D AnimationPlayer::GetCurrentAnimationSize() const
+{
+	if (mAnimations.empty())
+	{
+		return Vec2D::Zero();
+	}
+
+	return mAnimations[mCurrentAnimation].size();
+}
