@@ -37,6 +37,7 @@ public:
 
 	inline int GetCurrentLevel() const { return mCurrentLevel; }
 	std::string GetBonusItemSpriteNameForLevel(int level) const;
+	size_t NumPelletsRemaining() const;
 
 	inline const std::vector<Vec2D>& GetGhostSpawnPoints() { return mGhostsSpawnPoints; }
 
@@ -124,4 +125,5 @@ private:
     BMPImage mBGImageFlash;
 	uint32_t mPowerPelletBlinkTimer = 0;
 	bool mPowerPelletVisible = true;
+	bool mChompToggle = false;
 };

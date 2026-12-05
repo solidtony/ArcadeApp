@@ -15,6 +15,7 @@ target_link_libraries(${PROJECT_NAME}
     PRIVATE
         SDL2
 
+        Audio
         Graphics
         Input
         Scenes

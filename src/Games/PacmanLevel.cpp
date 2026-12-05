@@ -144,6 +144,9 @@ void PacmanLevel::Update(uint32_t dt, Pacman& pacman, std::vector<Ghost>& ghosts
 
 				pacman.AteItem(pellet.score);
 
+				mChompToggle = !mChompToggle;
+				App::Singleton().GetSoundManager().PlaySound(mChompToggle ? "chomp_1" : "chomp_2", (SoundManager::MAX_VOLUME * 75) / 100);
+
 				if (pellet.isPowerPellet)
 				{
 					pacman.ResetGhostEatenMultiplier();
@@ -173,6 +176,7 @@ void PacmanLevel::Update(uint32_t dt, Pacman& pacman, std::vector<Ghost>& ghosts
 			mBonusItem.activeTimer = 0;
 			mBonusItem.scoreDisplayTimer = BONUS_SCORE_DISPLAY_TIME;
 			pacman.AteItem(mBonusItem.score);
+			App::Singleton().GetSoundManager().PlaySound("eat_fruit");
 		}
 		else if (mBonusItem.activeTimer >= mBonusItem.duration)
 		{
@@ -435,6 +439,21 @@ size_t PacmanLevel::NumPelletsEaten() const
 	}
 
 	return numEaten;
+}
+
+size_t PacmanLevel::NumPelletsRemaining() const
+{
+	size_t remaining = 0;
+
+	for (const auto& pellet : mPellets)
+	{
+		if (!pellet.isEaten)
+		{
+			++remaining;
+		}
+	}
+
+	return remaining;
 }
 
 void PacmanLevel::ResetPellets()

@@ -31,6 +31,7 @@ public:
 	~Screen();
 
 	SDL_Window* Init(uint32_t width, uint32_t height, uint32_t mag, bool fast = true);
+	void Shutdown();
 	void SwapScreens();
 
 	inline void SetClearColor(const Color& clearColor) { mClearColor = clearColor; }
@@ -73,4 +74,5 @@ private:
 	SDL_PixelFormat* mPixelFormat;
 	SDL_Texture* mTexture;
 	bool mFast;
+	bool mSDLInitialized;
 };

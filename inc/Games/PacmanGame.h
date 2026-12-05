@@ -23,12 +23,16 @@ enum PacmanGameState
 class PacmanGame: public Game
 {
 public:
+	virtual ~PacmanGame() override;
 	virtual void Init(GameController& controller) override;
 	virtual void Update(uint32_t dt) override;
 	virtual void Draw(Screen& screen) override;
 	virtual const std::string& GetName() const override;
 private:
 
+	void LoadSounds();
+	void UpdateBackgroundAudio();
+	void CheckExtraLife();
 	void ResetGame();
 	void UpdatePacmanMovement();
 	void HandleGameControllerState(uint32_t dt, InputState state, PacmanMovement direction);
@@ -50,6 +54,7 @@ private:
 	uint32_t mLastGhostEatenPoints;
 	Vec2D mGhostEatenPosition;
 	int mEatenGhostIndex;
+	bool mExtraLifeAwarded;
 	PacmanGameState mGameState;
 	AARectangle mStringRect;
 };

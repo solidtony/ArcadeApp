@@ -1,4 +1,5 @@
 add_subdirectory(App)
+add_subdirectory(Audio)
 add_subdirectory(Games)
 add_subdirectory(Graphics)
 add_subdirectory(Input)

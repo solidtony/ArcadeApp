@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "Audio/SoundManager.h"
 #include "Graphics/Screen.h"
 #include "Input/InputController.h"
 #include "Graphics/BitmapFont.h"
@@ -18,6 +19,7 @@ public:
 	static App& Singleton();
 	bool Init(uint32_t width, uint32_t height, uint32_t magnification);
 	void Run();
+	void Shutdown();
 
 	inline uint32_t Width() const { return mScreen.Width(); }
 	inline uint32_t Height() const { return mScreen.Height(); }
@@ -28,9 +30,11 @@ public:
 
 	static const std::string& GetBasePath();
 	inline const BitmapFont& GetFont() const { return mFont; }
+	inline SoundManager& GetSoundManager() { return mSoundManager; }
 
 private:
 	Screen mScreen;
+	SoundManager mSoundManager;
 	SDL_Window* mnoptrWindow;
 
 	std::vector<std::unique_ptr<Scene>> mSceneStack;

@@ -22,6 +22,7 @@ bool App::Init(uint32_t width, uint32_t height, uint32_t magnification)
 	}
 
 	mnoptrWindow = mScreen.Init(width, height, magnification);
+	mSoundManager.Init();
 
 	std::unique_ptr<ArcadeScene> arcadeScene = std::make_unique<ArcadeScene>();
 
@@ -64,6 +65,11 @@ void App::Run()
 			// Input
 			mInputController.Update(dt);
 
+			if (!running)
+			{
+				break;
+			}
+
 			Scene* topScene = App::TopScene();
 			assert(topScene && "Must have a scene");
 
@@ -83,7 +89,17 @@ void App::Run()
 
 			mScreen.SwapScreens();
 		}
+
+		Shutdown();
 	}
+}
+
+void App::Shutdown()
+{
+	mSceneStack.clear();
+	mSoundManager.Shutdown();
+	mScreen.Shutdown();
+	mnoptrWindow = nullptr;
 }
 
 void App::PushScene(std::unique_ptr<Scene> scene)

@@ -13,6 +13,7 @@ public:
 	ScreenBuffer& operator=(const ScreenBuffer& screenBuffer);
 
 	void Init(uint32_t format, uint32_t width, uint32_t height);
+	void Shutdown();
 
 	inline SDL_Surface* GetSurface() const { return mSurface; }
 	void Clear(const Color& color = Color::Black());

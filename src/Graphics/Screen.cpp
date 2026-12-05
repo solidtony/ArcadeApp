@@ -17,29 +17,36 @@
 #include "Utils/Vec2D.h"
 #include "Utils/Utils.h"
 
-Screen::Screen() : mWidth(0), mHeight(0), moptrWindow(nullptr), mnoptrWindowSurface(nullptr), mRenderer(nullptr), mPixelFormat(nullptr), mTexture(nullptr)
+Screen::Screen() : mWidth(0), mHeight(0), moptrWindow(nullptr), mnoptrWindowSurface(nullptr), mRenderer(nullptr), mPixelFormat(nullptr), mTexture(nullptr), mFast(true), mSDLInitialized(false)
 {
 
 }
 
 Screen::~Screen()
 {
-	if (mPixelFormat)
-	{
-		SDL_FreeFormat(mPixelFormat);
-		mPixelFormat = nullptr;
-	}
+	Shutdown();
+}
 
-	if (mTexture)
+void Screen::Shutdown()
+{
+	mBackBuffer.Shutdown();
+
+	if (mTexture != nullptr)
 	{
 		SDL_DestroyTexture(mTexture);
-		mPixelFormat = nullptr;
+		mTexture = nullptr;
 	}
 
-	if (mRenderer)
+	if (mRenderer != nullptr)
 	{
 		SDL_DestroyRenderer(mRenderer);
 		mRenderer = nullptr;
+	}
+
+	if (mPixelFormat != nullptr)
+	{
+		SDL_FreeFormat(mPixelFormat);
+		mPixelFormat = nullptr;
 	}
 
 	if (moptrWindow != nullptr)
@@ -47,7 +54,14 @@ Screen::~Screen()
 		SDL_DestroyWindow(moptrWindow);
 		moptrWindow = nullptr;
 	}
-	SDL_Quit();
+
+	mnoptrWindowSurface = nullptr;
+
+	if (mSDLInitialized)
+	{
+		SDL_Quit();
+		mSDLInitialized = false;
+	}
 }
 
 SDL_Window* Screen::Init(uint32_t width, uint32_t height, uint32_t mag, bool fast)
@@ -58,6 +72,7 @@ SDL_Window* Screen::Init(uint32_t width, uint32_t height, uint32_t mag, bool fas
 		std::cout << "SDL_Init Failed with SDL Error: " << SDL_GetError() << std::endl;
 		return nullptr;
 	}
+	mSDLInitialized = true;
 
 	mWidth = width;
 	mHeight = height;

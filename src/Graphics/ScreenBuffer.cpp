@@ -17,9 +17,15 @@ ScreenBuffer::ScreenBuffer(const ScreenBuffer& screenBuffer)
 
 ScreenBuffer::~ScreenBuffer()
 {
-	if(mSurface != nullptr)
+	Shutdown();
+}
+
+void ScreenBuffer::Shutdown()
+{
+	if (mSurface != nullptr)
 	{
 		SDL_FreeSurface(mSurface);
+		mSurface = nullptr;
 	}
 }
 

@@ -13,6 +13,7 @@ namespace
 	const std::string SCORE_STR = "Score  ";
 	const std::string PACMAN_LIFE_SPRITE_NAME = "pac_man_left_idle";
 	const size_t MAX_NUM_LIVES = 3;
+	const int32_t EXTRA_LIFE_SCORE = 10000;
 	const uint32_t RELEASE_GHOST_TIME = 5000;
 	const uint32_t GHOST_EATEN_PAUSE_TIME = 1000;
 	const uint32_t LEVEL_COMPLETE_FREEZE_TIME = 1500;
@@ -26,6 +27,95 @@ namespace
 	const std::string GAME_OVER_STR = "Game Over";
 }
 
+PacmanGame::~PacmanGame()
+{
+	App::Singleton().GetSoundManager().StopAll();
+}
+
+void PacmanGame::LoadSounds()
+{
+	SoundManager& soundManager = App::Singleton().GetSoundManager();
+	const std::string audioDir = App::Singleton().GetBasePath() + "res/audio/";
+
+	soundManager.LoadSound("game_start", audioDir + "game_start.wav");
+	soundManager.LoadSound("chomp_1", audioDir + "chomp_1.wav");
+	soundManager.LoadSound("chomp_2", audioDir + "chomp_2.wav");
+	soundManager.LoadSound("siren_1", audioDir + "siren_1.wav");
+	soundManager.LoadSound("siren_2", audioDir + "siren_2.wav");
+	soundManager.LoadSound("siren_3", audioDir + "siren_3.wav");
+	soundManager.LoadSound("siren_4", audioDir + "siren_4.wav");
+	soundManager.LoadSound("siren_5", audioDir + "siren_5.wav");
+	soundManager.LoadSound("power_pellet", audioDir + "power_pellet.wav");
+	soundManager.LoadSound("retreating", audioDir + "retreating.wav");
+	soundManager.LoadSound("eat_ghost", audioDir + "eat_ghost.wav");
+	soundManager.LoadSound("eat_fruit", audioDir + "eat_fruit.wav");
+	soundManager.LoadSound("death", audioDir + "death.wav");
+	soundManager.LoadSound("extra_life", audioDir + "extra_life.wav");
+}
+
+void PacmanGame::UpdateBackgroundAudio()
+{
+	SoundManager& soundManager = App::Singleton().GetSoundManager();
+
+	bool anyRetreating = false;
+	bool anyVulnerable = false;
+	for (const auto& ghost : mGhosts)
+	{
+		if (ghost.IsDead())
+		{
+			anyRetreating = true;
+			break;
+		}
+		if (ghost.IsVulnerable())
+		{
+			anyVulnerable = true;
+		}
+	}
+
+	if (anyRetreating)
+	{
+		soundManager.PlayLoop("retreating", (SoundManager::MAX_VOLUME * 60) / 100);
+	}
+	else if (anyVulnerable)
+	{
+		soundManager.PlayLoop("power_pellet", (SoundManager::MAX_VOLUME * 60) / 100);
+	}
+	else
+	{
+		size_t remaining = mLevel.NumPelletsRemaining();
+		if (remaining > 120)
+		{
+			soundManager.PlayLoop("siren_1", (SoundManager::MAX_VOLUME * 50) / 100);
+		}
+		else if (remaining > 60)
+		{
+			soundManager.PlayLoop("siren_2", (SoundManager::MAX_VOLUME * 52) / 100);
+		}
+		else if (remaining > 30)
+		{
+			soundManager.PlayLoop("siren_3", (SoundManager::MAX_VOLUME * 54) / 100);
+		}
+		else if (remaining > 15)
+		{
+			soundManager.PlayLoop("siren_4", (SoundManager::MAX_VOLUME * 56) / 100);
+		}
+		else
+		{
+			soundManager.PlayLoop("siren_5", (SoundManager::MAX_VOLUME * 58) / 100);
+		}
+	}
+}
+
+void PacmanGame::CheckExtraLife()
+{
+	if (!mExtraLifeAwarded && mPacman.Score() >= EXTRA_LIFE_SCORE)
+	{
+		mExtraLifeAwarded = true;
+		mNumLives++;
+		App::Singleton().GetSoundManager().PlaySound("extra_life");
+	}
+}
+
 void PacmanGame::Init(GameController& controller)
 {
 	mReleaseGhostTimer = 0;
@@ -34,6 +124,8 @@ void PacmanGame::Init(GameController& controller)
 	mLastGhostEatenPoints = 0;
 	mGhostEatenPosition = Vec2D::Zero();
 	mEatenGhostIndex = -1;
+	mExtraLifeAwarded = false;
+	LoadSounds();
 	mPacmanSpriteSheet.Load("PacmanSprites");
 	mPacman.Init(mPacmanSpriteSheet, App::Singleton().GetBasePath() + "res/Pacman_animations.txt", Vec2D::Zero(), PACMAN_MOVEMENT_SPEED, false);
 
@@ -130,10 +222,13 @@ void PacmanGame::Update(uint32_t dt)
             {
                 ghost.EatenByPacman();
                 mLastGhostEatenPoints = mPacman.AteGhost(ghost.GetPoints());
+                CheckExtraLife();
                 mGhostEatenPosition = ghost.Position();
                 mEatenGhostIndex = static_cast<int>(i);
                 mGhostEatenTimer = 0;
                 mGameState = PacmanGameState::GHOST_EATEN;
+                App::Singleton().GetSoundManager().StopLoop();
+                App::Singleton().GetSoundManager().PlaySound("eat_ghost");
                 return;
             }
             else if (ghost.IsAlive() && ghost.GetEatingBoundingBox().Intersects(mPacman.GetEatingBoundingBox()))
@@ -143,11 +238,14 @@ void PacmanGame::Update(uint32_t dt)
                 mPacman.EatenByGhost();
                 mPressedDirection = PacmanMovement::NONE;
                 mPacman.SetMovementDirection(PacmanMovement::NONE);
+                App::Singleton().GetSoundManager().StopLoop();
+                App::Singleton().GetSoundManager().PlaySound("death");
                 return;
             }
 		}
 
 		mLevel.Update(dt, mPacman, mGhosts, mGhostsAIs);
+		CheckExtraLife();
 
 		if (mLevel.IsLevelOver())
 		{
@@ -156,8 +254,11 @@ void PacmanGame::Update(uint32_t dt)
 			mLevel.ClearActiveBonusItem();
 			mPacman.Stop();
 			mPressedDirection = PacmanMovement::NONE;
+			App::Singleton().GetSoundManager().StopLoop();
 			return;
 		}
+
+		UpdateBackgroundAudio();
 	}
 	else if (mGameState == PacmanGameState::LEVEL_COMPLETE)
 	{
@@ -357,10 +458,12 @@ const std::string& PacmanGame::GetName() const
 void PacmanGame::ResetGame()
 {
 	mNumLives = MAX_NUM_LIVES;
+	mExtraLifeAwarded = false;
 	mPressedDirection = PacmanMovement::NONE;
 	mPacman.ResetScore();
 	mLevel.ResetToFirstLevel();
 	ResetLevel();
+	App::Singleton().GetSoundManager().PlaySound("game_start");
 }
 
 void PacmanGame::ResetLevel()
@@ -458,6 +561,11 @@ void PacmanGame::HandleGameControllerState(uint32_t dt, InputState state, Pacman
 		if (mGameState == PacmanGameState::LEVEL_STARTING)
 		{
 			mGameState = PacmanGameState::PLAY_GAME;
+			App::Singleton().GetSoundManager().StopSound("game_start");
+			if (direction == PacmanMovement::UP || direction == PacmanMovement::DOWN)
+			{
+				mPacman.SetMovementDirection(PacmanMovement::LEFT);
+			}
 		}
 	}
 }
