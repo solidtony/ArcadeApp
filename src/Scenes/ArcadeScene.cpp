@@ -1,44 +1,56 @@
 #include "Scenes/ArcadeScene.h"
 
-#include <iostream>
+#include <string>
+#include <vector>
 
-#include "Input/GameController.h"
-
+#include "App/App.h"
 #include "Graphics/Color.h"
 #include "Graphics/Screen.h"
 
-#include "App/App.h" // TODO REMOVE after testing
-
-#include "Scenes/GameScene.h"
-#include "Scenes/NotImplementedScene.h"
-#include "Games/BreakOut.h"
-#include "Scenes/PacmanStartScene.h"
-
-ArcadeScene::ArcadeScene() :ButtonOptionsScene({ "Tetris" , "Break Out!", "Asteroids", "Pac-Man" }, Color::Cyan())
+std::vector<std::string> ArcadeScene::GetGameOptionNames()
 {
-	
+	std::vector<std::string> names;
+	const auto& plugins = App::Singleton().GetPluginManager().GetPlugins();
+	for (const auto& plugin : plugins)
+	{
+		names.push_back(plugin.name);
+	}
+
+	if (names.empty())
+	{
+		names.push_back("No Games Found");
+	}
+
+	return names;
+}
+
+ArcadeScene::ArcadeScene() : ButtonOptionsScene(GetGameOptionNames(), Color::Cyan())
+{
+
 }
 
 void ArcadeScene::Init()
 {
 	std::vector<Button::ButtonAction> actions;
+	const auto& plugins = App::Singleton().GetPluginManager().GetPlugins();
 
-	actions.push_back([this]{
-		App::Singleton().PushScene(GetScene(TETRIS));
-	});
-
-	actions.push_back([this]{
-		App::Singleton().PushScene(GetScene(BREAK_OUT));
-	});
-
-	actions.push_back([this]
+	if (plugins.empty())
 	{
-		App::Singleton().PushScene(GetScene(ASTEROIDS));
-	});
-
-	actions.push_back([this]{
-		App::Singleton().PushScene(GetScene(PACMAN));
-	});
+		actions.push_back([]() {});
+	}
+	else
+	{
+		for (size_t i = 0; i < plugins.size(); ++i)
+		{
+			actions.push_back([i]()
+			{
+				if (auto scene = App::Singleton().GetPluginManager().CreateScene(i))
+				{
+					App::Singleton().PushScene(std::move(scene));
+				}
+			});
+		}
+	}
 
 	SetButtonActions(actions);
 
@@ -57,43 +69,5 @@ void ArcadeScene::Draw(Screen& theScreen)
 const std::string& ArcadeScene::GetSceneName() const
 {
 	static std::string sceneName = "Arcade Scene";
-	return sceneName; // TODO complete later
-}
-
-std::unique_ptr<Scene> ArcadeScene::GetScene(eGame game)
-{
-	switch (game)
-	{
-		case TETRIS:
-		{
-
-		}
-		break;
-
-		case BREAK_OUT:
-		{
-			std::unique_ptr<BreakOut> breakoutGame = std::make_unique<BreakOut>();
-			std::unique_ptr<GameScene> breakoutScene = std::make_unique<GameScene>(std::move(breakoutGame));
-
-			return breakoutScene;
-		}
-		break;
-
-		case ASTEROIDS:
-		{
-
-		}
-		break;
-
-		case PACMAN:
-		{
-			return std::make_unique<PacmanStartScene>();
-		}
-		break;
-
-	}
-
-	std::unique_ptr<Scene> notImplementedScene = std::make_unique<NotImplementedScene>();
-
-	return notImplementedScene;
+	return sceneName;
 }

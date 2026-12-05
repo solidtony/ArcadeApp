@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "App/GamePluginManager.h"
 #include "Audio/SoundManager.h"
 #include "Graphics/Screen.h"
 #include "Input/InputController.h"
@@ -31,10 +32,12 @@ public:
 	static const std::string& GetBasePath();
 	inline const BitmapFont& GetFont() const { return mFont; }
 	inline SoundManager& GetSoundManager() { return mSoundManager; }
+	inline GamePluginManager& GetPluginManager() { return mPluginManager; }
 
 private:
 	Screen mScreen;
 	SoundManager mSoundManager;
+	GamePluginManager mPluginManager;
 	SDL_Window* mnoptrWindow;
 
 	std::vector<std::unique_ptr<Scene>> mSceneStack;

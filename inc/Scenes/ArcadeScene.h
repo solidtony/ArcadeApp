@@ -1,20 +1,11 @@
 #pragma once
 
+#include <memory>
 #include <string>
+#include <vector>
 
 #include "Scenes/ButtonOptionsScene.h"
-
 #include "Scene.h"
-#include <memory>
-
-enum eGame
-{
-	TETRIS = 0,
-	BREAK_OUT,
-	ASTEROIDS,
-	PACMAN,
-	NUM_GAMES
-};
 
 class Screen;
 
@@ -28,5 +19,5 @@ public:
 	virtual const std::string& GetSceneName() const override;
 
 private:
-	std::unique_ptr<Scene> GetScene(eGame game);
+	static std::vector<std::string> GetGameOptionNames();
 };

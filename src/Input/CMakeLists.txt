@@ -18,4 +18,5 @@ target_link_libraries(${PROJECT_NAME}
 
 install(TARGETS ${PROJECT_NAME}
     DESTINATION ${CMAKE_BINARY_DIR}/dist/bin
+    COMPONENT core
 )

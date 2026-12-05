@@ -23,10 +23,19 @@ bool App::Init(uint32_t width, uint32_t height, uint32_t magnification)
 
 	mnoptrWindow = mScreen.Init(width, height, magnification);
 	mSoundManager.Init();
+	mPluginManager.LoadPlugins(GetBasePath() + "games");
 
 	std::unique_ptr<ArcadeScene> arcadeScene = std::make_unique<ArcadeScene>();
 
 	PushScene(std::move(arcadeScene));
+
+	if (mPluginManager.GetPlugins().size() == 1)
+	{
+		if (auto singleGameScene = mPluginManager.CreateScene(0))
+		{
+			PushScene(std::move(singleGameScene));
+		}
+	}
 
 	return (mnoptrWindow != nullptr);
 }
@@ -98,6 +107,7 @@ void App::Shutdown()
 {
 	mSceneStack.clear();
 	mSoundManager.Shutdown();
+	mPluginManager.Shutdown();
 	mScreen.Shutdown();
 	mnoptrWindow = nullptr;
 }

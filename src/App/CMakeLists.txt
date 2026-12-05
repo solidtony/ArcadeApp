@@ -3,6 +3,7 @@ project(App)
 add_library(${PROJECT_NAME} SHARED
     App.cpp
     Button.cpp
+    GamePluginManager.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE
@@ -25,4 +26,5 @@ target_link_libraries(${PROJECT_NAME}
 
 install(TARGETS ${PROJECT_NAME}
     DESTINATION ${CMAKE_BINARY_DIR}/dist/bin
+    COMPONENT core
 )
