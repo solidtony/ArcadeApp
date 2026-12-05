@@ -2,7 +2,7 @@
 
 #include <string>
 #include "App/App.h"
-#include "Scenes/NotImplementedScene.h"
+#include "Scenes/HighScoreScene.h"
 #include "Scenes/GameScene.h"
 #include "Games/PacmanGame.h"
 #include <vector>
@@ -35,7 +35,7 @@ void PacmanStartScene::Init()
 	});
 
 	actions.push_back([this]() {
-		App::Singleton().PushScene(std::make_unique<NotImplementedScene>());
+		App::Singleton().PushScene(std::make_unique<HighScoreScene>("PAC-MAN", App::Singleton().GetBasePath() + "highscores/pacman.txt"));
 	});
 
 	SetButtonActions(actions);

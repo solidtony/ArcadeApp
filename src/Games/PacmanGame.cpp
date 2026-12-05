@@ -7,10 +7,12 @@
 
 #include "App/App.h"
 #include "Input/GameController.h"
+#include "Scenes/HighScoreScene.h"
 
 namespace
 {
-	const std::string SCORE_STR = "Score  ";
+	const std::string ONE_UP_STR = "1UP";
+	const std::string HIGH_SCORE_STR = "HIGH SCORE";
 	const std::string PACMAN_LIFE_SPRITE_NAME = "pac_man_left_idle";
 	const size_t MAX_NUM_LIVES = 3;
 	const int32_t EXTRA_LIFE_SCORE = 10000;
@@ -116,6 +118,20 @@ void PacmanGame::CheckExtraLife()
 	}
 }
 
+void PacmanGame::ExitGameOver()
+{
+	uint32_t finalScore = static_cast<uint32_t>(mPacman.Score());
+	bool isHighScore = mHighScoreTable.IsHighScore(finalScore);
+	std::string highScorePath = mHighScoreFilePath;
+
+	App::Singleton().PopScene();
+
+	if (isHighScore)
+	{
+		App::Singleton().PushScene(std::make_unique<HighScoreScene>("PAC-MAN", highScorePath, finalScore));
+	}
+}
+
 void PacmanGame::Init(GameController& controller)
 {
 	mReleaseGhostTimer = 0;
@@ -125,6 +141,9 @@ void PacmanGame::Init(GameController& controller)
 	mGhostEatenPosition = Vec2D::Zero();
 	mEatenGhostIndex = -1;
 	mExtraLifeAwarded = false;
+	mHighScoreFilePath = App::Singleton().GetBasePath() + "highscores/pacman.txt";
+	mHighScoreTable.Load(mHighScoreFilePath);
+	mHighScore = mHighScoreTable.GetTopScore();
 	LoadSounds();
 	mPacmanSpriteSheet.Load("PacmanSprites");
 	mPacman.Init(mPacmanSpriteSheet, App::Singleton().GetBasePath() + "res/Pacman_animations.txt", Vec2D::Zero(), PACMAN_MOVEMENT_SPEED, false);
@@ -174,11 +193,23 @@ void PacmanGame::Init(GameController& controller)
 	{
 		if (mGameState == PacmanGameState::GAME_OVER && GameController::IsPressed(state))
 		{
-			App::Singleton().PopScene();
+			ExitGameOver();
 		}
 	};
 
 	controller.AddInputActionForKey(backAction);
+
+	ButtonAction confirmAction;
+	confirmAction.key = GameController::ActionKey();
+	confirmAction.action = [this](uint32_t dt, InputState state)
+	{
+		if (mGameState == PacmanGameState::GAME_OVER && GameController::IsPressed(state))
+		{
+			ExitGameOver();
+		}
+	};
+
+	controller.AddInputActionForKey(confirmAction);
 }
 
 void PacmanGame::Update(uint32_t dt)
@@ -379,17 +410,26 @@ void PacmanGame::Draw(Screen& screen)
 		screen.Draw(font, pointsStr, textDrawPosition, Color::Cyan());
 	}
 
-	// Draw Score
+	// Draw 1UP Score & High Score
 	{
-		Vec2D levelOffset = mLevel.GetLayoutOffset();
+		uint32_t currentScore = static_cast<uint32_t>(mPacman.Score());
+		uint32_t displayHighScore = std::max(mHighScore, currentScore);
 
-		AARectangle highScoreRect = AARectangle(Vec2D(0, 4), App::Singleton().Width(), levelOffset.GetY());
+		std::string scoreStr = std::to_string(currentScore);
+		std::string highScoreStr = std::to_string(displayHighScore);
 
-		std::string scoreStr = std::to_string(mPacman.Score());
+		const float screenWidth = static_cast<float>(App::Singleton().Width());
 
-		textDrawPosition = font.GetDrawPosition(SCORE_STR + scoreStr, highScoreRect, BFXA_CENTER, BFYA_CENTER);
+		screen.Draw(font, ONE_UP_STR, Vec2D(16.0f, 1.0f), Color::White());
+		screen.Draw(font, scoreStr, Vec2D(16.0f, 10.0f), Color::White());
 
-		screen.Draw(font, SCORE_STR + scoreStr, textDrawPosition);
+		Size highLabelSize = font.GetSizeOf(HIGH_SCORE_STR);
+		float highLabelX = (screenWidth - static_cast<float>(highLabelSize.width)) / 2.0f;
+		screen.Draw(font, HIGH_SCORE_STR, Vec2D(highLabelX, 1.0f), Color::White());
+
+		Size highValSize = font.GetSizeOf(highScoreStr);
+		float highValX = (screenWidth - static_cast<float>(highValSize.width)) / 2.0f;
+		screen.Draw(font, highScoreStr, Vec2D(highValX, 10.0f), Color::White());
 	}
 
 	if (mGameState == PacmanGameState::LEVEL_STARTING)

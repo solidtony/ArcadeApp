@@ -6,6 +6,7 @@
 #include <iostream>
 
 #include "Scenes/ArcadeScene.h"
+#include "Scenes/PauseMenuScene.h"
 
 App& App::Singleton()
 {
@@ -44,7 +45,7 @@ void App::Run()
 {
 	if (mnoptrWindow != nullptr)
 	{
-		bool running = true;
+		mIsRunning = true;
 
 		uint32_t lastTick = SDL_GetTicks();
 		uint32_t currentTick = lastTick;
@@ -52,12 +53,17 @@ void App::Run()
 		uint32_t dt = 10; // Update scene every 10ms
 		uint32_t accumulator = 0;
 
-		mInputController.Init([&running](uint32_t dt, InputState state)
+		mInputController.Init([this](uint32_t dt, InputState state)
 		{
-			running = false;
+			mIsRunning = false;
 		});
 
-		while (running)
+		mInputController.SetEscapeAction([this](uint32_t dt, InputState state)
+		{
+			TogglePauseMenu();
+		});
+
+		while (mIsRunning)
 		{
 			currentTick = SDL_GetTicks();
 			uint32_t frameTime = currentTick - lastTick;
@@ -74,7 +80,7 @@ void App::Run()
 			// Input
 			mInputController.Update(dt);
 
-			if (!running)
+			if (!mIsRunning)
 			{
 				break;
 			}
@@ -103,8 +109,69 @@ void App::Run()
 	}
 }
 
+void App::TogglePauseMenu()
+{
+	if (mPauseMenuActive)
+	{
+		ResumeFromPauseMenu();
+		return;
+	}
+
+	PauseMenuMode mode = (mSceneStack.size() <= 1)
+		? PauseMenuMode::GAME_SELECT
+		: PauseMenuMode::IN_GAME;
+
+	mSoundManager.SetPaused(true);
+	mPauseMenuActive = true;
+	PushScene(std::make_unique<PauseMenuScene>(mode));
+}
+
+void App::ResumeFromPauseMenu()
+{
+	if (!mPauseMenuActive)
+	{
+		return;
+	}
+
+	mPauseMenuActive = false;
+	PopScene();
+	mSoundManager.SetPaused(false);
+}
+
+void App::QuitCurrentGame()
+{
+	mPauseMenuActive = false;
+	mSoundManager.StopAll();
+	mSoundManager.SetPaused(false);
+
+	if (mPluginManager.GetPlugins().size() <= 1)
+	{
+		Quit();
+		return;
+	}
+
+	while (mSceneStack.size() > 1)
+	{
+		mSceneStack.pop_back();
+	}
+
+	if (TopScene())
+	{
+		mInputController.SetGameController(TopScene()->GetGameController());
+		SDL_SetWindowTitle(mnoptrWindow, TopScene()->GetSceneName().c_str());
+	}
+}
+
+void App::Quit()
+{
+	mIsRunning = false;
+	mPauseMenuActive = false;
+}
+
 void App::Shutdown()
 {
+	mIsRunning = false;
+	mPauseMenuActive = false;
 	mSceneStack.clear();
 	mSoundManager.Shutdown();
 	mPluginManager.Shutdown();

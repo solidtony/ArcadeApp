@@ -9,6 +9,7 @@
 #include "Graphics/SpriteSheet.h"
 #include "Input/InputAction.h"
 #include "Games/GhostAI.h"
+#include "Utils/HighScoreTable.h"
 
 enum PacmanGameState
 {
@@ -33,6 +34,7 @@ private:
 	void LoadSounds();
 	void UpdateBackgroundAudio();
 	void CheckExtraLife();
+	void ExitGameOver();
 	void ResetGame();
 	void UpdatePacmanMovement();
 	void HandleGameControllerState(uint32_t dt, InputState state, PacmanMovement direction);
@@ -55,6 +57,9 @@ private:
 	Vec2D mGhostEatenPosition;
 	int mEatenGhostIndex;
 	bool mExtraLifeAwarded;
+	HighScoreTable mHighScoreTable;
+	std::string mHighScoreFilePath;
+	uint32_t mHighScore;
 	PacmanGameState mGameState;
 	AARectangle mStringRect;
 };

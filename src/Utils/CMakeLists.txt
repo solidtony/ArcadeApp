@@ -2,6 +2,7 @@ project(Utils)
 
 add_library(${PROJECT_NAME} SHARED
     FileCommandLoader.cpp
+    HighScoreTable.cpp
     Utils.cpp
     Vec2D.cpp
 )

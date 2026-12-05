@@ -302,6 +302,14 @@ void SoundManager::StopAll()
 	SDL_UnlockAudioDevice(mAudioDevice);
 }
 
+void SoundManager::SetPaused(bool paused)
+{
+	if (mAudioDevice != 0)
+	{
+		SDL_PauseAudioDevice(mAudioDevice, paused ? 1 : 0);
+	}
+}
+
 void SoundManager::AudioCallback(void* userdata, uint8_t* stream, int len)
 {
 	SoundManager* manager = static_cast<SoundManager*>(userdata);

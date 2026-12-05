@@ -29,6 +29,11 @@ public:
 	void PopScene();
 	Scene* TopScene(); // current scene
 
+	void TogglePauseMenu();
+	void ResumeFromPauseMenu();
+	void QuitCurrentGame();
+	void Quit();
+
 	static const std::string& GetBasePath();
 	inline const BitmapFont& GetFont() const { return mFont; }
 	inline SoundManager& GetSoundManager() { return mSoundManager; }
@@ -43,4 +48,6 @@ private:
 	std::vector<std::unique_ptr<Scene>> mSceneStack;
 	InputController mInputController;
 	BitmapFont mFont;
+	bool mIsRunning = false;
+	bool mPauseMenuActive = false;
 };

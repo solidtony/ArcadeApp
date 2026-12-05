@@ -24,6 +24,7 @@ public:
 	void StopLoop();
 
 	void StopAll();
+	void SetPaused(bool paused);
 	bool IsInitialized() const { return mAudioDevice != 0; }
 
 private:

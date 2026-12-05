@@ -3,7 +3,7 @@
 #include <SDL2/SDL.h>
 #include "Input/GameController.h"
 
-InputController::InputController() :mQuit(nullptr), mnoptrCurrentController(nullptr)
+InputController::InputController() :mQuit(nullptr), mEscapeAction(nullptr), mnoptrCurrentController(nullptr)
 {
 
 }
@@ -11,6 +11,11 @@ InputController::InputController() :mQuit(nullptr), mnoptrCurrentController(null
 void InputController::Init(InputAction quitAction)
 {
 	mQuit = quitAction;
+}
+
+void InputController::SetEscapeAction(InputAction escapeAction)
+{
+	mEscapeAction = escapeAction;
 }
 
 void InputController::Update(uint32_t dt)
@@ -56,6 +61,12 @@ void InputController::Update(uint32_t dt)
 		case SDL_KEYDOWN:
 		case SDL_KEYUP:
 		{
+			if (sdlEvent.type == SDL_KEYDOWN && sdlEvent.key.keysym.sym == SDLK_ESCAPE && sdlEvent.key.repeat == 0 && mEscapeAction != nullptr)
+			{
+				mEscapeAction(dt, static_cast<InputState>(sdlEvent.key.state));
+				break;
+			}
+
 			if (mnoptrCurrentController != nullptr)
 			{
 				InputAction action = mnoptrCurrentController->GetActionForKey(sdlEvent.key.keysym.sym);
