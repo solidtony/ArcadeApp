@@ -18,7 +18,11 @@ public:
 	void EatenByGhost();
 	void ResetScore();
 	void AteItem(uint32_t value);
-	void AteGhost(uint32_t value);
+	uint32_t AteGhost(uint32_t value);
+
+	void StartCornerTurn(PacmanMovement newDirection, const Vec2D& alignStep, int steps);
+	inline bool IsCornering() const { return mIsCornering; }
+	virtual void Stop() override;
 
 	inline void ResetGhostEatenMultiplier() { mGhostMultiplier = 1; }
 	inline int32_t Score() const { return mScore; }
@@ -26,8 +30,12 @@ public:
 
 private:
 	void AddToScore(uint32_t value);
+	void ResetCornering();
 
-	uint32_t mScore;
-	uint32_t mGhostMultiplier;
-	bool mIsDying; // death animation
+	uint32_t mScore = 0;
+	uint32_t mGhostMultiplier = 1;
+	bool mIsDying = false; // death animation
+	bool mIsCornering = false;
+	Vec2D mCornerAlignStep = Vec2D::Zero();
+	int mCornerStepsRemaining = 0;
 };

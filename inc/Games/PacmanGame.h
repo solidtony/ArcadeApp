@@ -14,6 +14,8 @@ enum PacmanGameState
 {
 	LEVEL_STARTING = 0,
 	PLAY_GAME,
+	GHOST_EATEN,
+	LEVEL_COMPLETE,
 	LOST_LIFE,
 	GAME_OVER
 };
@@ -32,6 +34,7 @@ private:
 	void HandleGameControllerState(uint32_t dt, InputState state, PacmanMovement direction);
 	void ResetLevel();
 	void DrawLives(Screen& screen);
+	void DrawBonusItems(Screen& screen);
 	void SetupGhosts();
 
 	PacmanMovement mPressedDirection;
@@ -42,6 +45,11 @@ private:
 	std::vector<Ghost> mGhosts;
 	std::vector<GhostAI> mGhostsAIs;
 	uint32_t mReleaseGhostTimer;
+	uint32_t mGhostEatenTimer;
+	uint32_t mLevelCompleteTimer;
+	uint32_t mLastGhostEatenPoints;
+	Vec2D mGhostEatenPosition;
+	int mEatenGhostIndex;
 	PacmanGameState mGameState;
 	AARectangle mStringRect;
 };

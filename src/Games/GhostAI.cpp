@@ -135,13 +135,18 @@ PacmanMovement GhostAI::Update(uint32_t dt, const Pacman& pacman, const PacmanLe
 			}
 		}
 
-		//assert(possibleDirections.size() >= 1 && "Why can't we go anywhere?");
+		if (possibleDirections.size() == 0 && currentDirection != PacmanMovement::NONE)
+		{
+			PacmanMovement oppositeDir = GetOppositeDirection(currentDirection);
+			if (!level.WillCollide(*mnoptrGhost, *this, oppositeDir))
+			{
+				possibleDirections.push_back(oppositeDir);
+			}
+		}
+
 		if (possibleDirections.size() == 0)
 		{
-
-			std::cout << mName << " can't go anywhere!" << std::endl;
-			std::cout << mState << " is the state" << std::endl;
-			assert(false && "Why can't we go anywhere?");
+			return PacmanMovement::NONE;
 		}
 
 		std::sort(possibleDirections.begin(), possibleDirections.end(), [](const PacmanMovement& direction1, const PacmanMovement& direction2) {
@@ -290,8 +295,8 @@ void GhostAI::SetState(GhostAIState state)
 
 void GhostAI::GhostDelegateGhostStateChangedTo(GhostState lastState, GhostState state)
 {
-	if (mnoptrGhost && mnoptrGhost->IsReleased() && (lastState == GhostState::VULNERABLE || lastState == GhostState::VULNERABLE_ENDING)
-		&& !(IsInPen() || WantsToLeavePen()))
+	if (mnoptrGhost && mnoptrGhost->IsReleased() && state == GhostState::VULNERABLE
+		&& (mState == GhostAIState::CHASE || mState == GhostAIState::SCATTER))
 	{
 		mnoptrGhost->SetMovementDirection(GetOppositeDirection(mnoptrGhost->GetMovementDirection()));
 	}

@@ -16,6 +16,12 @@ namespace {
 	const uint32_t NUM_LEVLES = 256;
 	const uint32_t SPRITE_HEIGHT = 16;
 	const uint32_t SPRITE_WIDTH = 16;
+	const size_t FIRST_BONUS_ITEM_PELLETS = 70;
+	const size_t SECOND_BONUS_ITEM_PELLETS = 170;
+	const uint32_t BONUS_ITEM_MIN_DURATION = 9000;
+	const uint32_t BONUS_ITEM_MAX_DURATION = 10000;
+	const uint32_t BONUS_SCORE_DISPLAY_TIME = 2000;
+	const uint32_t POWER_PELLET_BLINK_INTERVAL = 200;
 }
 
 bool PacmanLevel::Init(const std::string& levelPath, const SpriteSheet* noptrSpriteSheet)
@@ -49,7 +55,7 @@ void PacmanLevel::Update(uint32_t dt, Pacman& pacman, std::vector<Ghost>& ghosts
 	BoundaryEdge edge;
 	for (const auto& wall : mWalls)
 	{
-		if (wall.HasCollided(pacmanBBox, edge))
+		if (!pacman.IsCornering() && wall.HasCollided(pacmanBBox, edge))
 		{
 			Vec2D offset = wall.GetCollisionOffset(pacmanBBox);
 			pacman.MoveBy(offset);
@@ -70,7 +76,7 @@ void PacmanLevel::Update(uint32_t dt, Pacman& pacman, std::vector<Ghost>& ghosts
 	}
 	for (const auto& gate : mGate)
 	{
-		if (gate.HasCollided(pacmanBBox, edge))
+		if (!pacman.IsCornering() && gate.HasCollided(pacmanBBox, edge))
 		{
 			Vec2D offset = gate.GetCollisionOffset(pacmanBBox);
 			pacman.MoveBy(offset);
@@ -157,22 +163,47 @@ void PacmanLevel::Update(uint32_t dt, Pacman& pacman, std::vector<Ghost>& ghosts
 
 	if (mBonusItem.spawned && !mBonusItem.eaten)
 	{
+		mBonusItem.activeTimer += dt;
+
 		AARectangle bonusHitbox = AARectangle::Inset(mBonusItem.bbox, Vec2D{ 6.0f, 6.0f });
 		if (pacmanEatingBBox.Intersects(bonusHitbox))
 		{
-			mBonusItem.eaten = true;
+			mBonusItem.eaten = 1;
+			mBonusItem.spawned = 0;
+			mBonusItem.activeTimer = 0;
+			mBonusItem.scoreDisplayTimer = BONUS_SCORE_DISPLAY_TIME;
 			pacman.AteItem(mBonusItem.score);
 		}
+		else if (mBonusItem.activeTimer >= mBonusItem.duration)
+		{
+			mBonusItem.spawned = 0;
+			mBonusItem.activeTimer = 0;
+		}
+	}
+
+	if (mBonusItem.scoreDisplayTimer > 0)
+	{
+		mBonusItem.scoreDisplayTimer = (mBonusItem.scoreDisplayTimer > dt)
+			? (mBonusItem.scoreDisplayTimer - dt)
+			: 0;
+	}
+
+	mPowerPelletBlinkTimer += dt;
+	if (mPowerPelletBlinkTimer >= POWER_PELLET_BLINK_INTERVAL)
+	{
+		mPowerPelletBlinkTimer -= POWER_PELLET_BLINK_INTERVAL;
+		mPowerPelletVisible = !mPowerPelletVisible;
 	}
 }
 
-void PacmanLevel::Draw(Screen& screen)
+void PacmanLevel::Draw(Screen& screen, bool flashWhite)
 {
+    const BMPImage& bgImage = flashWhite ? mBGImageFlash : mBGImage;
     Sprite bgSprite;
-    bgSprite.width = mBGImage.GetWidth();
-    bgSprite.height = mBGImage.GetHeight();
+    bgSprite.width = bgImage.GetWidth();
+    bgSprite.height = bgImage.GetHeight();
 
-    screen.Draw(mBGImage, bgSprite, Vec2D::Zero());
+    screen.Draw(bgImage, bgSprite, Vec2D::Zero());
 
 	for (const auto& pellet : mPellets)
 	{
@@ -182,7 +213,7 @@ void PacmanLevel::Draw(Screen& screen)
 			{
 				screen.Draw(pellet.mBBox, Color::White());
 			}
-			else
+			else if (mPowerPelletVisible)
 			{
 				Circle c(pellet.mBBox.GetCenterPoint(), pellet.mBBox.GetWidth() / 2.0f);
 				screen.Draw(c, Color::White(), true, Color::White());
@@ -194,18 +225,37 @@ void PacmanLevel::Draw(Screen& screen)
 	{
 		screen.Draw(*mnoptrSpriteSheet, mBonusItemSpriteName, mBonusItem.bbox.GetTopLeftPoint());
 	}
+	else if (mBonusItem.scoreDisplayTimer > 0)
+	{
+		const auto& font = App::Singleton().GetFont();
+		std::string pointsStr = std::to_string(mBonusItem.score);
+		Size pointsSize = font.GetSizeOf(pointsStr);
+		Vec2D itemCenter = mBonusItem.bbox.GetCenterPoint();
+		Vec2D textPos(
+			itemCenter.GetX() - static_cast<float>(pointsSize.width) / 2.0f,
+			itemCenter.GetY() - static_cast<float>(pointsSize.height) / 2.0f
+		);
+
+		float maxX = static_cast<float>(App::Singleton().Width() - pointsSize.width);
+		if (textPos.GetX() < 0.0f)
+		{
+			textPos.SetX(0.0f);
+		}
+		else if (textPos.GetX() > maxX)
+		{
+			textPos.SetX(maxX);
+		}
+
+		screen.Draw(font, pointsStr, textPos, Color::Pink());
+	}
 }
 
-bool PacmanLevel::WillCollide(const AARectangle& aBBox, PacmanMovement direction) const
+bool PacmanLevel::CollidesWithWallsOrGate(const AARectangle& bbox) const
 {
-	AARectangle bbox = aBBox;
-
-	bbox.MoveBy(GetMovementVector(direction));
-
 	BoundaryEdge edge;
 	for (const auto& wall : mWalls)
 	{
-		if(wall.HasCollided(bbox, edge))
+		if (wall.HasCollided(bbox, edge))
 		{
 			return true;
 		}
@@ -220,6 +270,15 @@ bool PacmanLevel::WillCollide(const AARectangle& aBBox, PacmanMovement direction
 	}
 
 	return false;
+}
+
+bool PacmanLevel::WillCollide(const AARectangle& aBBox, PacmanMovement direction) const
+{
+	AARectangle bbox = aBBox;
+
+	bbox.MoveBy(GetMovementVector(direction));
+
+	return CollidesWithWallsOrGate(bbox);
 }
 
 bool PacmanLevel::WillCollide(const Ghost& ghost, const GhostAI& ghostAI, PacmanMovement direction) const
@@ -264,21 +323,53 @@ bool PacmanLevel::WillCollide(const Ghost& ghost, const GhostAI& ghostAI, Pacman
 
 bool PacmanLevel::ShouldSpawnBonusItem() const
 {
-	auto numEaten = NumPelletsEaten();
-	return !mBonusItem.spawned && numEaten >= mBonusItem.spawnTime;
+	if (mBonusItem.spawned || mBonusItem.spawnCount >= 2)
+	{
+		return false;
+	}
+
+	size_t threshold = (mBonusItem.spawnCount == 0) ? FIRST_BONUS_ITEM_PELLETS : SECOND_BONUS_ITEM_PELLETS;
+	return NumPelletsEaten() >= threshold;
 }
 
 void PacmanLevel::SpawnBonusItem()
 {
 	mBonusItem.spawned = 1;
 	mBonusItem.eaten = 0;
+	mBonusItem.spawnCount++;
+	mBonusItem.activeTimer = 0;
+
+	std::uniform_int_distribution<uint32_t> distribution(BONUS_ITEM_MIN_DURATION, BONUS_ITEM_MAX_DURATION);
+	mBonusItem.duration = distribution(mGenerator);
+}
+
+void PacmanLevel::ClearActiveBonusItem()
+{
+	mBonusItem.spawned = 0;
+	mBonusItem.activeTimer = 0;
+	mBonusItem.scoreDisplayTimer = 0;
+	mPowerPelletBlinkTimer = 0;
+	mPowerPelletVisible = true;
+}
+
+std::string PacmanLevel::GetBonusItemSpriteNameForLevel(int level) const
+{
+	for (const auto& properties : mBonusItemProperties)
+	{
+		if (level >= static_cast<int>(properties.begin) && level <= static_cast<int>(properties.end))
+		{
+			return properties.spriteName;
+		}
+	}
+
+	return "";
 }
 
 void PacmanLevel::GetBonusItemSpriteName(std::string& spriteName, uint32_t& score) const
 {
 	for (const auto& properties : mBonusItemProperties)
 	{
-		if (mCurrentLevel >= properties.begin && mCurrentLevel <= properties.end)
+		if (mCurrentLevel >= static_cast<int>(properties.begin) && mCurrentLevel <= static_cast<int>(properties.end))
 		{
 			spriteName = properties.spriteName;
 			score = properties.score;
@@ -291,8 +382,14 @@ void PacmanLevel::ResetLevel()
 {
 	ResetPellets();
 
-	std::uniform_int_distribution<size_t> distrubution(20, mPellets.size() - 50);
-	mBonusItem.spawnTime = static_cast<int>(distrubution(mGenerator));
+	mBonusItem.spawned = 0;
+	mBonusItem.eaten = 0;
+	mBonusItem.spawnCount = 0;
+	mBonusItem.activeTimer = 0;
+	mBonusItem.duration = 0;
+	mBonusItem.scoreDisplayTimer = 0;
+	mPowerPelletBlinkTimer = 0;
+	mPowerPelletVisible = true;
 
 	GetBonusItemSpriteName(mBonusItemSpriteName, mBonusItem.score);
 }
@@ -429,6 +526,8 @@ bool PacmanLevel::LoadLevel(const std::string& levelPath)
         bool loaded = mBGImage.Load(App::Singleton().GetBasePath() + std::string("res/") + bgImageName);
 
         assert(loaded && "Failed to laod the BG image");
+        mBGImageFlash = mBGImage;
+        mBGImageFlash.ReplaceNonBlackPixels(Color::White());
 	};
 	fileLoader.AddCommand(bgImageCommand);
 

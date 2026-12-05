@@ -20,10 +20,11 @@ class PacmanLevel
 public:
 	bool Init(const std::string& levelPath, const SpriteSheet* noptrSpriteSheet);
 	void Update(uint32_t dt, Pacman& pacman, std::vector<Ghost>& ghosts, std::vector<GhostAI>& ghostsAIs);
-	void Draw(Screen& screen);
+	void Draw(Screen& screen, bool flashWhite = false);
 
 	bool WillCollide(const AARectangle& bbox, PacmanMovement direction) const;
 	bool WillCollide(const Ghost& ghost, const GhostAI& ghostAI, PacmanMovement direction) const;
+	bool CollidesWithWallsOrGate(const AARectangle& bbox) const;
 	void ResetLevel();
 
 	inline Vec2D GetLayoutOffset() const { return mLayoutOffset; }
@@ -32,6 +33,10 @@ public:
 	bool IsLevelOver() const;
 	void IncreaseLevel();
 	void ResetToFirstLevel();
+	void ClearActiveBonusItem();
+
+	inline int GetCurrentLevel() const { return mCurrentLevel; }
+	std::string GetBonusItemSpriteNameForLevel(int level) const;
 
 	inline const std::vector<Vec2D>& GetGhostSpawnPoints() { return mGhostsSpawnPoints; }
 
@@ -72,7 +77,10 @@ private:
 		AARectangle bbox;
 		int eaten = 0;
 		int spawned = 0;
-		int spawnTime = -1;
+		int spawnCount = 0;
+		uint32_t activeTimer = 0;
+		uint32_t duration = 0;
+		uint32_t scoreDisplayTimer = 0;
 	};
 
 	struct BonusItemLevelProperties
@@ -113,4 +121,7 @@ private:
 
 	std::vector<Vec2D> mGhostsSpawnPoints;
     BMPImage mBGImage;
+    BMPImage mBGImageFlash;
+	uint32_t mPowerPelletBlinkTimer = 0;
+	bool mPowerPelletVisible = true;
 };

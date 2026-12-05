@@ -33,3 +33,14 @@ bool BMPImage::Load(const std::string& path)
 
 	return true;
 }
+
+void BMPImage::ReplaceNonBlackPixels(const Color& color)
+{
+	for (auto& pixel : mPixels)
+	{
+		if (pixel.GetRed() != 0 || pixel.GetGreen() != 0 || pixel.GetBlue() != 0)
+		{
+			pixel = color;
+		}
+	}
+}

@@ -1,5 +1,7 @@
 #include "Games/Pacman.h"
 
+#include <algorithm>
+#include <cmath>
 #include <string>
 
 #include "Utils/Utils.h"
@@ -11,6 +13,7 @@ void Pacman::Init(const SpriteSheet& spriteSheet, const std::string& animationPa
 	ResetToFirstAnimation();
 	ResetScore();
 	mIsDying = false;
+	ResetCornering();
 	ResetGhostEatenMultiplier();
 }
 
@@ -23,7 +26,49 @@ void Pacman::Update(uint32_t dt)
 		return;
 	}
 
+	if (mIsCornering)
+	{
+		Vec2D prevPos = Position();
+		Actor::Update(dt);
+		Vec2D newPos = Position();
+
+		int moved = static_cast<int>(fabsf(newPos.GetX() - prevPos.GetX()) + fabsf(newPos.GetY() - prevPos.GetY()));
+		if (moved > 0)
+		{
+			int alignSteps = std::min(moved, mCornerStepsRemaining);
+			MoveBy(mCornerAlignStep * static_cast<float>(alignSteps));
+			mCornerStepsRemaining -= alignSteps;
+
+			if (mCornerStepsRemaining <= 0)
+			{
+				ResetCornering();
+			}
+		}
+		return;
+	}
+
 	Actor::Update(dt); // base class update
+}
+
+void Pacman::StartCornerTurn(PacmanMovement newDirection, const Vec2D& alignStep, int steps)
+{
+	SetMovementDirection(newDirection);
+	mIsCornering = true;
+	mCornerAlignStep = alignStep;
+	mCornerStepsRemaining = steps;
+}
+
+void Pacman::Stop()
+{
+	ResetCornering();
+	Actor::Stop();
+}
+
+void Pacman::ResetCornering()
+{
+	mIsCornering = false;
+	mCornerAlignStep = Vec2D::Zero();
+	mCornerStepsRemaining = 0;
 }
 
 void Pacman::SetMovementDirection(PacmanMovement movementDir)
@@ -61,6 +106,7 @@ void Pacman::ResetToFirstAnimation()
 
 void Pacman::EatenByGhost()
 {
+	ResetCornering();
 	SetAnimation("death", false);
 	mIsDying = true;
 	ResetGhostEatenMultiplier();
@@ -76,10 +122,12 @@ void Pacman::AteItem(uint32_t value)
 	AddToScore(value);
 }
 
-void Pacman::AteGhost(uint32_t value)
+uint32_t Pacman::AteGhost(uint32_t value)
 {
-	AddToScore(value * mGhostMultiplier);
+	uint32_t points = value * mGhostMultiplier;
+	AddToScore(points);
 	mGhostMultiplier *= 2;
+	return points;
 }
 
 void Pacman::AddToScore(uint32_t value)

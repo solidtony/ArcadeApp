@@ -11,6 +11,7 @@ class BMPImage
 public:
 	BMPImage();
 	bool Load(const std::string& path);
+	void ReplaceNonBlackPixels(const Color& color);
 
 	inline const std::vector<Color>& GetPixels() const { return mPixels; }
 	inline uint32_t GetWidth() const { return mWidth; }
