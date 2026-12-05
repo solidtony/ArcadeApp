@@ -119,12 +119,12 @@ void PacmanGame::Update(uint32_t dt)
 
 			ghost.Update(dt);
 
-            if (ghost.IsVulnerable() && mPacman.GetEatingBoundingBox().Intersects(ghost.GetBoundingBox()))
+            if (ghost.IsVulnerable() && mPacman.GetEatingBoundingBox().Intersects(ghost.GetEatingBoundingBox()))
             {
                 ghost.EatenByPacman();
                 mPacman.AteGhost(ghost.GetPoints());
             }
-            else if (ghost.IsAlive() && ghost.GetEatingBoundingBox().Intersects(mPacman.GetBoundingBox()))
+            else if (ghost.IsAlive() && ghost.GetEatingBoundingBox().Intersects(mPacman.GetEatingBoundingBox()))
             {
                 mNumLives--;
                 mGameState = PacmanGameState::LOST_LIFE;

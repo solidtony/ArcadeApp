@@ -128,7 +128,11 @@ void PacmanLevel::Update(uint32_t dt, Pacman& pacman, std::vector<Ghost>& ghosts
 	{
 		if (!pellet.isEaten)
 		{
-			if (pacmanEatingBBox.Intersects(pellet.mBBox))
+			AARectangle pelletHitbox = pellet.isPowerPellet
+				? AARectangle::Inset(pellet.mBBox, Vec2D{ 3.0f, 3.0f })
+				: pellet.mBBox;
+
+			if (pacmanEatingBBox.Intersects(pelletHitbox))
 			{
 				pellet.isEaten = true;
 
@@ -153,7 +157,8 @@ void PacmanLevel::Update(uint32_t dt, Pacman& pacman, std::vector<Ghost>& ghosts
 
 	if (mBonusItem.spawned && !mBonusItem.eaten)
 	{
-		if (pacmanEatingBBox.Intersects(mBonusItem.bbox))
+		AARectangle bonusHitbox = AARectangle::Inset(mBonusItem.bbox, Vec2D{ 6.0f, 6.0f });
+		if (pacmanEatingBBox.Intersects(bonusHitbox))
 		{
 			mBonusItem.eaten = true;
 			pacman.AteItem(mBonusItem.score);

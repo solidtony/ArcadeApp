@@ -75,7 +75,7 @@ void Actor::Stop()
 
 AARectangle Actor::GetEatingBoundingBox() const
 {
-	return AARectangle::Inset(GetBoundingBox(), Vec2D{ 3.0, 3.0 });
+	return AARectangle::Inset(GetBoundingBox(), Vec2D{ 6.0f, 6.0f });
 }
 
 void Actor::SetAnimation(const std::string& animationName, bool looped)
