@@ -552,21 +552,44 @@ void PacLoversGame::UpdatePlayerMovement(Pacman& player, PacmanMovement& pressed
 
 void PacLoversGame::UpdatePlayerGhostMovement(Ghost& ghost, PacmanMovement pressedDir)
 {
-	if (pressedDir == PacmanMovement::NONE)
-	{
-		return;
-	}
-
 	PacmanMovement currentDirection = ghost.GetMovementDirection();
-	if (pressedDir == currentDirection)
-	{
-		return;
-	}
-
 	AARectangle ghostBBox = ghost.GetBoundingBox();
-	if (!mLevel.WillCollide(ghostBBox, pressedDir))
+
+	// Disallow reversing direction (180-degree turns) so the player-controlled ghost cannot hover over a dot.
+	// Only perpendicular buffered turns are accepted once the ghost has moved since its last turn.
+	if (pressedDir != PacmanMovement::NONE
+		&& pressedDir != currentDirection
+		&& pressedDir != GetOppositeDirection(currentDirection)
+		&& (ghost.CanChangeDirection() || currentDirection == PacmanMovement::NONE)
+		&& !mLevel.WillCollide(ghostBBox, pressedDir))
 	{
 		ghost.SetMovementDirection(pressedDir);
+		ghost.LockCanChangeDirection();
+		return;
+	}
+
+	// Never allow the ghost to stall against a wall: if blocked ahead (or stopped),
+	// automatically continue into an open perpendicular corridor (like a normal ghost rounding a corner).
+	if (currentDirection == PacmanMovement::NONE || mLevel.WillCollide(ghostBBox, currentDirection))
+	{
+		std::vector<PacmanMovement> perpDirs = GetPerpendicularMovements(currentDirection);
+		for (PacmanMovement dir : perpDirs)
+		{
+			if (!mLevel.WillCollide(ghostBBox, dir))
+			{
+				ghost.SetMovementDirection(dir);
+				ghost.LockCanChangeDirection();
+				return;
+			}
+		}
+
+		// Last-resort fallback only if completely trapped in a dead end
+		PacmanMovement opposite = GetOppositeDirection(currentDirection);
+		if (opposite != PacmanMovement::NONE && !mLevel.WillCollide(ghostBBox, opposite))
+		{
+			ghost.SetMovementDirection(opposite);
+			ghost.LockCanChangeDirection();
+		}
 	}
 }
 
