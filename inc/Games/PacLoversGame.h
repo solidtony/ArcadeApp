@@ -45,6 +45,7 @@ private:
 
 	void StartFromReady(int triggeringPlayer, PacmanMovement triggerDir);
 	void UpdatePlayerMovement(Pacman& player, PacmanMovement& pressedDir);
+	void UpdatePlayerGhostMovement(Ghost& ghost, PacmanMovement pressedDir);
 	void HandlePlayerBounce();
 	void RespawnPlayer(int playerIndex);
 	void HandleLocalDirection(InputState state, PacmanMovement direction);

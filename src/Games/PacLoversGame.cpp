@@ -550,6 +550,26 @@ void PacLoversGame::UpdatePlayerMovement(Pacman& player, PacmanMovement& pressed
 	}
 }
 
+void PacLoversGame::UpdatePlayerGhostMovement(Ghost& ghost, PacmanMovement pressedDir)
+{
+	if (pressedDir == PacmanMovement::NONE)
+	{
+		return;
+	}
+
+	PacmanMovement currentDirection = ghost.GetMovementDirection();
+	if (pressedDir == currentDirection)
+	{
+		return;
+	}
+
+	AARectangle ghostBBox = ghost.GetBoundingBox();
+	if (!mLevel.WillCollide(ghostBBox, pressedDir))
+	{
+		ghost.SetMovementDirection(pressedDir);
+	}
+}
+
 void PacLoversGame::HandlePlayerBounce()
 {
 	if (mPlayerBounceCooldown > 0 || mP1Lives <= 0 || mP2Lives <= 0)
@@ -769,14 +789,30 @@ void PacLoversGame::Update(uint32_t dt)
 				}
 			}
 
-			auto direction = ghostAI.Update(dt, *targetPlayer, mLevel, mGhosts);
-			if ((ghost.IsReleased() && ghost.CanChangeDirection())
-				|| (ghost.IsReleased() && (ghostAI.WantsToLeavePen() || (ghostAI.IsEnteringPen() && ghost.GetMovementDirection() == PacmanMovement::NONE)) && direction != PacmanMovement::NONE))
+			bool blinkyPlayerControlled = (i == GhostName::BLINKY)
+				&& ((mP1Lives <= 0 && mP2Lives > 0) || (mP2Lives <= 0 && mP1Lives > 0))
+				&& ghost.IsReleased()
+				&& !ghost.IsDead()
+				&& !ghostAI.IsInPen()
+				&& !ghostAI.WantsToLeavePen()
+				&& !ghostAI.IsEnteringPen();
+
+			if (blinkyPlayerControlled)
 			{
-				if (direction != ghost.GetMovementDirection())
+				PacmanMovement ghostDir = (mP1Lives <= 0) ? mP1PressedDir : mP2PressedDir;
+				UpdatePlayerGhostMovement(ghost, ghostDir);
+			}
+			else
+			{
+				auto direction = ghostAI.Update(dt, *targetPlayer, mLevel, mGhosts);
+				if ((ghost.IsReleased() && ghost.CanChangeDirection())
+					|| (ghost.IsReleased() && (ghostAI.WantsToLeavePen() || (ghostAI.IsEnteringPen() && ghost.GetMovementDirection() == PacmanMovement::NONE)) && direction != PacmanMovement::NONE))
 				{
-					ghost.SetMovementDirection(direction);
-					ghost.LockCanChangeDirection();
+					if (direction != ghost.GetMovementDirection())
+					{
+						ghost.SetMovementDirection(direction);
+						ghost.LockCanChangeDirection();
+					}
 				}
 			}
 
@@ -1287,14 +1323,17 @@ void PacLoversGame::DrawTopBar(Screen& screen)
 	uint32_t p1Score = static_cast<uint32_t>(mPacman.Score());
 	uint32_t p2Score = static_cast<uint32_t>(mMsPacman.Score());
 
+	bool p1ControllingGhost = (mP1Lives <= 0 && mP2Lives > 0);
+	bool p2ControllingGhost = (mP2Lives <= 0 && mP1Lives > 0);
+
 	// Pac-Man (P1) score on the left
-	screen.Draw(font, "1P", Vec2D(6.0f, 1.0f), Color::Yellow());
+	screen.Draw(font, "1P", Vec2D(6.0f, 1.0f), p1ControllingGhost ? Color::Red() : Color::Yellow());
 	screen.Draw(font, std::to_string(p1Score), Vec2D(6.0f, 10.0f), Color::White());
 
 	// Ms. Pac-Man (P2) score on the right
 	std::string p2Label = "2P";
 	Size p2LabelSize = font.GetSizeOf(p2Label);
-	screen.Draw(font, p2Label, Vec2D(screenWidth - 6.0f - static_cast<float>(p2LabelSize.width), 1.0f), Color::Pink());
+	screen.Draw(font, p2Label, Vec2D(screenWidth - 6.0f - static_cast<float>(p2LabelSize.width), 1.0f), p2ControllingGhost ? Color::Red() : Color::Pink());
 
 	std::string p2ScoreStr = std::to_string(p2Score);
 	Size p2ScoreSize = font.GetSizeOf(p2ScoreStr);
@@ -1322,19 +1361,38 @@ void PacLoversGame::DrawBottomBar(Screen& screen)
 	const float spriteY = static_cast<float>(screenHeight - lifeSprite.height);
 	const float textY = spriteY + static_cast<float>(lifeSprite.height - 8) / 2.0f;
 
-	// Bottom-left: Pac-Man sprite + xN
-	const float p1X = 2.0f;
-	screen.Draw(mPacmanSpriteSheet, PACMAN_LIFE_SPRITE_NAME, Vec2D(p1X, spriteY));
-	std::string p1LivesStr = "X" + std::to_string(std::max(0, mP1Lives));
-	screen.Draw(font, p1LivesStr, Vec2D(p1X + static_cast<float>(lifeSprite.width) + 2.0f, textY), Color::Yellow());
+	bool p1ControllingGhost = (mP1Lives <= 0 && mP2Lives > 0);
+	bool p2ControllingGhost = (mP2Lives <= 0 && mP1Lives > 0);
 
-	// Bottom-right: Ms. Pac-Man sprite + xN
+	// Bottom-left: Pac-Man sprite (or Red Ghost when controlling Blinky) + xN
+	const float p1X = 2.0f;
+	if (p1ControllingGhost)
+	{
+		screen.Draw(mPacmanSpriteSheet, "ghost_body_0", Vec2D(p1X, spriteY), Color::Red());
+		screen.Draw(mPacmanSpriteSheet, "ghost_eyes_right", Vec2D(p1X, spriteY));
+	}
+	else
+	{
+		screen.Draw(mPacmanSpriteSheet, PACMAN_LIFE_SPRITE_NAME, Vec2D(p1X, spriteY));
+	}
+	std::string p1LivesStr = "X" + std::to_string(std::max(0, mP1Lives));
+	screen.Draw(font, p1LivesStr, Vec2D(p1X + static_cast<float>(lifeSprite.width) + 2.0f, textY), p1ControllingGhost ? Color::Red() : Color::Yellow());
+
+	// Bottom-right: Ms. Pac-Man sprite (or Red Ghost when controlling Blinky) + xN
 	std::string p2LivesStr = "X" + std::to_string(std::max(0, mP2Lives));
 	Size p2TextSize = font.GetSizeOf(p2LivesStr);
 	float p2TotalWidth = static_cast<float>(lifeSprite.width) + 2.0f + static_cast<float>(p2TextSize.width);
 	float p2StartX = static_cast<float>(screenWidth) - 2.0f - p2TotalWidth;
-	screen.Draw(mMsPacmanSpriteSheet, PACMAN_LIFE_SPRITE_NAME, Vec2D(p2StartX, spriteY));
-	screen.Draw(font, p2LivesStr, Vec2D(p2StartX + static_cast<float>(lifeSprite.width) + 2.0f, textY), Color::Pink());
+	if (p2ControllingGhost)
+	{
+		screen.Draw(mPacmanSpriteSheet, "ghost_body_0", Vec2D(p2StartX, spriteY), Color::Red());
+		screen.Draw(mPacmanSpriteSheet, "ghost_eyes_left", Vec2D(p2StartX, spriteY));
+	}
+	else
+	{
+		screen.Draw(mMsPacmanSpriteSheet, PACMAN_LIFE_SPRITE_NAME, Vec2D(p2StartX, spriteY));
+	}
+	screen.Draw(font, p2LivesStr, Vec2D(p2StartX + static_cast<float>(lifeSprite.width) + 2.0f, textY), p2ControllingGhost ? Color::Red() : Color::Pink());
 
 	// Bottom-center: 1 fruit, or 2 identical fruits if on the second level of that fruit
 	std::string fruitSpriteName = mLevel.GetBonusItemSpriteNameForLevel(mLevel.GetCurrentLevel());
