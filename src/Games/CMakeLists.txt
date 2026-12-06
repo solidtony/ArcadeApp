@@ -127,6 +127,7 @@ if("paclovers" IN_LIST ENABLED_GAMES)
             Network
         RESOURCE_FILES
             ${CMAKE_SOURCE_DIR}/res/Ghost_animations.txt
+            ${CMAKE_SOURCE_DIR}/res/MsPacman_animations.txt
             ${CMAKE_SOURCE_DIR}/res/MsPacmanSprites.bmp
             ${CMAKE_SOURCE_DIR}/res/MsPacmanSprites.txt
             ${CMAKE_SOURCE_DIR}/res/Pacman_animations.txt

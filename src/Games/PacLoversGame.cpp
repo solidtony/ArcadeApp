@@ -221,9 +221,10 @@ void PacLoversGame::Init(GameController& controller)
 	mPacmanSpriteSheet.Load("PacmanSprites");
 	mMsPacmanSpriteSheet.Load("MsPacmanSprites");
 
-	const std::string animPath = App::Singleton().GetBasePath() + "res/Pacman_animations.txt";
-	mPacman.Init(mPacmanSpriteSheet, animPath, Vec2D::Zero(), PACMAN_MOVEMENT_SPEED, false);
-	mMsPacman.Init(mMsPacmanSpriteSheet, animPath, Vec2D::Zero(), PACMAN_MOVEMENT_SPEED, false);
+	const std::string pacmanAnimPath = App::Singleton().GetBasePath() + "res/Pacman_animations.txt";
+	const std::string msPacmanAnimPath = App::Singleton().GetBasePath() + "res/MsPacman_animations.txt";
+	mPacman.Init(mPacmanSpriteSheet, pacmanAnimPath, Vec2D::Zero(), PACMAN_MOVEMENT_SPEED, false);
+	mMsPacman.Init(mMsPacmanSpriteSheet, msPacmanAnimPath, Vec2D::Zero(), PACMAN_MOVEMENT_SPEED, false);
 
 	mLevel.Init(App::Singleton().GetBasePath() + "res/Pacman_level.txt", &mPacmanSpriteSheet);
 

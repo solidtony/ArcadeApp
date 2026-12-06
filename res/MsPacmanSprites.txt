@@ -6,6 +6,27 @@
 :height 16
 
 :sprite
+:key pac_man_closed_right
+:xPos 112
+:yPos 0
+:width 16
+:height 16
+
+:sprite
+:key pac_man_closed_up
+:xPos 112
+:yPos 16
+:width 16
+:height 16
+
+:sprite
+:key pac_man_closed_down
+:xPos 112
+:yPos 32
+:width 16
+:height 16
+
+:sprite
 :key pac_man_right_open
 :xPos 16
 :yPos 0
