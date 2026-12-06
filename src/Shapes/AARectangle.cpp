@@ -1,5 +1,7 @@
 #include "Shapes/AARectangle.h"
 
+#include <algorithm>
+
 AARectangle::AARectangle(): AARectangle(Vec2D::Zero(), Vec2D::Zero())
 {
 
@@ -8,7 +10,9 @@ AARectangle::AARectangle(): AARectangle(Vec2D::Zero(), Vec2D::Zero())
 AARectangle::AARectangle(const Vec2D& topLeft, unsigned int width, unsigned int height)
 {
 	mPoints.push_back(topLeft);
-	mPoints.push_back(Vec2D(topLeft.GetX() + width - 1, topLeft.GetY() + height - 1));
+	float right = (width > 0) ? (topLeft.GetX() + static_cast<float>(width) - 1.0f) : topLeft.GetX();
+	float bottom = (height > 0) ? (topLeft.GetY() + static_cast<float>(height) - 1.0f) : topLeft.GetY();
+	mPoints.push_back(Vec2D(right, bottom));
 }
 
 AARectangle::AARectangle(const Vec2D& topLeft, const Vec2D& bottomRight)
@@ -63,7 +67,9 @@ bool AARectangle::ContainsPoint(const Vec2D& point) const
 
 AARectangle AARectangle::Inset(const AARectangle& rect, const Vec2D& insets)
 {
-	return AARectangle(rect.GetTopLeftPoint() + insets, (unsigned int)(rect.GetWidth() - 2.0f * insets.GetX()), (unsigned int)(rect.GetHeight() - 2.0f * insets.GetY()));
+	float newWidth = std::max(0.0f, rect.GetWidth() - 2.0f * insets.GetX());
+	float newHeight = std::max(0.0f, rect.GetHeight() - 2.0f * insets.GetY());
+	return AARectangle(rect.GetTopLeftPoint() + insets, static_cast<unsigned int>(newWidth), static_cast<unsigned int>(newHeight));
 }
 
 std::vector<Vec2D> AARectangle::GetPoints() const

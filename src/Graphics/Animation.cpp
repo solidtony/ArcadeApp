@@ -130,7 +130,9 @@ std::vector<Animation> Animation::LoadAnimations(const std::string& animationFil
 	};
 	fileLoader.AddCommand(FrameOffsetsCommand);
 
-	assert(fileLoader.LoadFile(animationFilePath));
+	bool loaded = fileLoader.LoadFile(animationFilePath);
+	assert(loaded);
+	(void)loaded;
 
 	return animations;
 }

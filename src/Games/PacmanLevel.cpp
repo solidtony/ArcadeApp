@@ -799,6 +799,7 @@ bool PacmanLevel::LoadLevel(const std::string& levelPath)
         bool loaded = mBGImage.Load(App::Singleton().GetBasePath() + std::string("res/") + bgImageName);
 
         assert(loaded && "Failed to laod the BG image");
+        (void)loaded;
         mBGImageFlash = mBGImage;
         mBGImageFlash.ReplaceNonBlackPixels(Color::White());
 	};
