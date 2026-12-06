@@ -113,3 +113,33 @@ if("breakout" IN_LIST ENABLED_GAMES)
             ${CMAKE_SOURCE_DIR}/res/BreakoutLevels.txt
     )
 endif()
+
+if("paclovers" IN_LIST ENABLED_GAMES)
+    add_arcade_game_plugin(paclovers
+        SOURCES
+            Actor.cpp
+            Ghost.cpp
+            GhostAI.cpp
+            Pacman.cpp
+            PacmanGameUtils.cpp
+            PacmanLevel.cpp
+            PacLoversConfig.cpp
+            PacLoversGame.cpp
+            PacLoversPlugin.cpp
+            ${CMAKE_SOURCE_DIR}/src/Scenes/PacLoversNetworkConfigScene.cpp
+            ${CMAKE_SOURCE_DIR}/src/Scenes/PacLoversStartScene.cpp
+        LINK_LIBS
+            Network
+        RESOURCE_FILES
+            ${CMAKE_SOURCE_DIR}/res/Ghost_animations.txt
+            ${CMAKE_SOURCE_DIR}/res/MsPacmanSprites.bmp
+            ${CMAKE_SOURCE_DIR}/res/MsPacmanSprites.txt
+            ${CMAKE_SOURCE_DIR}/res/Pacman_animations.txt
+            ${CMAKE_SOURCE_DIR}/res/Pacman_level.txt
+            ${CMAKE_SOURCE_DIR}/res/pacman_level.bmp
+            ${CMAKE_SOURCE_DIR}/res/PacmanSprites.bmp
+            ${CMAKE_SOURCE_DIR}/res/PacmanSprites.txt
+        RESOURCE_DIRS
+            ${CMAKE_SOURCE_DIR}/res/audio
+    )
+endif()

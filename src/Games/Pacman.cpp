@@ -104,6 +104,27 @@ void Pacman::ResetToFirstAnimation()
 	Stop();
 }
 
+void Pacman::ResetToDirection(PacmanMovement direction)
+{
+	if (direction == PacmanMovement::RIGHT)
+	{
+		SetAnimation("move_right", true);
+	}
+	else if (direction == PacmanMovement::UP)
+	{
+		SetAnimation("move_up", true);
+	}
+	else if (direction == PacmanMovement::DOWN)
+	{
+		SetAnimation("move_down", true);
+	}
+	else
+	{
+		SetAnimation("move_left", true);
+	}
+	Stop();
+}
+
 void Pacman::EatenByGhost()
 {
 	ResetCornering();

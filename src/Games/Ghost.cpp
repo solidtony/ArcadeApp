@@ -161,3 +161,41 @@ void Ghost::ReleaseFromPen()
 		mDeleagte->GhostWasReleasedFromPen();
 	}
 }
+
+void Ghost::ApplyNetworkState(const Vec2D& pos, PacmanMovement dir, GhostState state)
+{
+	MoveTo(pos);
+
+	bool stateChanged = (mState != state);
+	bool dirChanged = (GetMovementDirection() != dir);
+
+	mState = state;
+	if (stateChanged)
+	{
+		if (state == GhostState::VULNERABLE)
+		{
+			mSprite.SetAnimation("ghost_vulnerable", true);
+			Actor::SetMovementDirection(dir);
+		}
+		else if (state == GhostState::VULNERABLE_ENDING)
+		{
+			mSprite.SetAnimation("ghost_vulnerable_ending", true);
+			Actor::SetMovementDirection(dir);
+		}
+		else
+		{
+			SetMovementDirection(dir);
+		}
+	}
+	else if (dirChanged)
+	{
+		if (state == GhostState::ALIVE || state == GhostState::DEAD)
+		{
+			SetMovementDirection(dir);
+		}
+		else
+		{
+			Actor::SetMovementDirection(dir);
+		}
+	}
+}

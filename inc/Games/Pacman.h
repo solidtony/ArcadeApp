@@ -15,6 +15,7 @@ public:
 	virtual void SetMovementDirection(PacmanMovement movementDir) override;
 
 	void ResetToFirstAnimation();
+	void ResetToDirection(PacmanMovement direction);
 	void EatenByGhost();
 	void ResetScore();
 	void AteItem(uint32_t value);
@@ -26,6 +27,7 @@ public:
 
 	inline void ResetGhostEatenMultiplier() { mGhostMultiplier = 1; }
 	inline int32_t Score() const { return mScore; }
+	inline void SetScore(uint32_t score) { mScore = score; }
 
 
 private:

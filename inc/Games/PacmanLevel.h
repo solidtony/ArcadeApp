@@ -20,6 +20,8 @@ class PacmanLevel
 public:
 	bool Init(const std::string& levelPath, const SpriteSheet* noptrSpriteSheet);
 	void Update(uint32_t dt, Pacman& pacman, std::vector<Ghost>& ghosts, std::vector<GhostAI>& ghostsAIs);
+	void UpdateForPacLovers(uint32_t dt, Pacman& p1, bool p1Alive, Pacman& p2, bool p2Alive,
+		std::vector<Ghost>& ghosts, std::vector<GhostAI>& ghostsAIs, uint8_t& soundEventsOut);
 	void Draw(Screen& screen, bool flashWhite = false);
 
 	bool WillCollide(const AARectangle& bbox, PacmanMovement direction) const;
@@ -37,7 +39,15 @@ public:
 
 	inline int GetCurrentLevel() const { return mCurrentLevel; }
 	std::string GetBonusItemSpriteNameForLevel(int level) const;
+	bool IsSecondFruitLevel() const;
 	size_t NumPelletsRemaining() const;
+
+	void WritePelletMask(uint8_t outMask[31]) const;
+	void ApplyPelletMask(const uint8_t inMask[31]);
+	void SetLevelForSync(int level);
+	void GetBonusItemSyncState(int& spawned, int& eaten, uint32_t& score, uint32_t& scoreDisplayTimer) const;
+	void SyncBonusItemState(int spawned, int eaten, uint32_t score, uint32_t scoreDisplayTimer);
+	void TickPowerPelletBlink(uint32_t dt);
 
 	inline const std::vector<Vec2D>& GetGhostSpawnPoints() { return mGhostsSpawnPoints; }
 

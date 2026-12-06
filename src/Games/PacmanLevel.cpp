@@ -1,5 +1,6 @@
 #include "Games/PacmanLevel.h"
 
+#include <algorithm>
 #include <cassert>
 #include <string>
 
@@ -200,6 +201,195 @@ void PacmanLevel::Update(uint32_t dt, Pacman& pacman, std::vector<Ghost>& ghosts
 	}
 }
 
+void PacmanLevel::UpdateForPacLovers(uint32_t dt, Pacman& p1, bool p1Alive, Pacman& p2, bool p2Alive,
+	std::vector<Ghost>& ghosts, std::vector<GhostAI>& ghostsAIs, uint8_t& soundEventsOut)
+{
+	Pacman* players[2] = { &p1, &p2 };
+	bool alive[2] = { p1Alive, p2Alive };
+	AARectangle playerBBoxes[2] = { p1.GetBoundingBox(), p2.GetBoundingBox() };
+
+	std::vector<AARectangle> ghostBBoxes;
+	ghostBBoxes.reserve(ghosts.size());
+	for (const auto& ghost : ghosts)
+	{
+		ghostBBoxes.push_back(ghost.GetBoundingBox());
+	}
+
+	BoundaryEdge edge;
+	for (const auto& wall : mWalls)
+	{
+		for (int pi = 0; pi < 2; ++pi)
+		{
+			if (alive[pi] && !players[pi]->IsCornering() && wall.HasCollided(playerBBoxes[pi], edge))
+			{
+				Vec2D offset = wall.GetCollisionOffset(playerBBoxes[pi]);
+				players[pi]->MoveBy(offset);
+				players[pi]->Stop();
+				playerBBoxes[pi] = players[pi]->GetBoundingBox();
+			}
+		}
+
+		for (size_t i = 0; i < ghosts.size(); ++i)
+		{
+			if (wall.HasCollided(ghostBBoxes[i], edge))
+			{
+				Vec2D offset = wall.GetCollisionOffset(ghostBBoxes[i]);
+				ghosts[i].MoveBy(offset);
+				ghosts[i].Stop();
+				ghostBBoxes[i] = ghosts[i].GetBoundingBox();
+			}
+		}
+	}
+
+	for (const auto& gate : mGate)
+	{
+		for (int pi = 0; pi < 2; ++pi)
+		{
+			if (alive[pi] && !players[pi]->IsCornering() && gate.HasCollided(playerBBoxes[pi], edge))
+			{
+				Vec2D offset = gate.GetCollisionOffset(playerBBoxes[pi]);
+				players[pi]->MoveBy(offset);
+				players[pi]->Stop();
+				playerBBoxes[pi] = players[pi]->GetBoundingBox();
+			}
+		}
+
+		for (size_t i = 0; i < NUM_GHOSTS; ++i)
+		{
+			GhostAI& ghostAI = ghostsAIs[i];
+			Ghost& ghost = ghosts[i];
+
+			if (!(ghostAI.WantsToLeavePen() || ghostAI.IsEnteringPen()) && gate.HasCollided(ghostBBoxes[i], edge))
+			{
+				Vec2D offset = gate.GetCollisionOffset(ghostBBoxes[i]);
+				ghost.MoveBy(offset);
+				ghost.Stop();
+				ghostBBoxes[i] = ghost.GetBoundingBox();
+			}
+		}
+	}
+
+	for (const Tile& t : mTiles)
+	{
+		if (t.isTeleportTile)
+		{
+			AARectangle teleportTileAABB(t.position, t.width, static_cast<float>(mTileHeight));
+
+			Tile* teleportToTile = GetTileForSymbol(t.teleportToSymbol);
+			assert(teleportToTile);
+
+			if (teleportToTile->isTeleportTile)
+			{
+				for (int pi = 0; pi < 2; ++pi)
+				{
+					if (alive[pi] && teleportTileAABB.Intersects(playerBBoxes[pi]))
+					{
+						players[pi]->MoveTo(teleportToTile->position + teleportToTile->offset);
+						playerBBoxes[pi] = players[pi]->GetBoundingBox();
+					}
+				}
+
+				for (size_t i = 0; i < ghosts.size(); ++i)
+				{
+					if (teleportTileAABB.Intersects(ghostBBoxes[i]))
+					{
+						ghosts[i].MoveTo(teleportToTile->position + teleportToTile->offset);
+						ghostBBoxes[i] = ghosts[i].GetBoundingBox();
+					}
+				}
+			}
+		}
+	}
+
+	AARectangle eatingBBoxes[2] = { p1.GetEatingBoundingBox(), p2.GetEatingBoundingBox() };
+	for (auto& pellet : mPellets)
+	{
+		if (!pellet.isEaten)
+		{
+			AARectangle pelletHitbox = pellet.isPowerPellet
+				? AARectangle::Inset(pellet.mBBox, Vec2D{ 3.0f, 3.0f })
+				: pellet.mBBox;
+
+			for (int pi = 0; pi < 2; ++pi)
+			{
+				if (alive[pi] && eatingBBoxes[pi].Intersects(pelletHitbox))
+				{
+					pellet.isEaten = true;
+					players[pi]->AteItem(pellet.score);
+
+					mChompToggle = !mChompToggle;
+					App::Singleton().GetSoundManager().PlaySound(mChompToggle ? "chomp_1" : "chomp_2", (SoundManager::MAX_VOLUME * 75) / 100);
+					soundEventsOut |= 0x01;
+
+					if (pellet.isPowerPellet)
+					{
+						p1.ResetGhostEatenMultiplier();
+						p2.ResetGhostEatenMultiplier();
+						for (auto& ghost : ghosts)
+						{
+							ghost.SetStateToVulnerable();
+						}
+					}
+					break;
+				}
+			}
+		}
+	}
+
+	if (ShouldSpawnBonusItem())
+	{
+		SpawnBonusItem();
+	}
+
+	if (mBonusItem.spawned && !mBonusItem.eaten)
+	{
+		mBonusItem.activeTimer += dt;
+		AARectangle bonusHitbox = AARectangle::Inset(mBonusItem.bbox, Vec2D{ 6.0f, 6.0f });
+
+		bool bonusEaten = false;
+		for (int pi = 0; pi < 2; ++pi)
+		{
+			if (alive[pi] && eatingBBoxes[pi].Intersects(bonusHitbox))
+			{
+				mBonusItem.eaten = 1;
+				mBonusItem.spawned = 0;
+				mBonusItem.activeTimer = 0;
+				mBonusItem.scoreDisplayTimer = BONUS_SCORE_DISPLAY_TIME;
+				players[pi]->AteItem(mBonusItem.score);
+				App::Singleton().GetSoundManager().PlaySound("eat_fruit");
+				soundEventsOut |= 0x02;
+				bonusEaten = true;
+				break;
+			}
+		}
+
+		if (!bonusEaten && mBonusItem.activeTimer >= mBonusItem.duration)
+		{
+			mBonusItem.spawned = 0;
+			mBonusItem.activeTimer = 0;
+		}
+	}
+
+	if (mBonusItem.scoreDisplayTimer > 0)
+	{
+		mBonusItem.scoreDisplayTimer = (mBonusItem.scoreDisplayTimer > dt)
+			? (mBonusItem.scoreDisplayTimer - dt)
+			: 0;
+	}
+
+	TickPowerPelletBlink(dt);
+}
+
+void PacmanLevel::TickPowerPelletBlink(uint32_t dt)
+{
+	mPowerPelletBlinkTimer += dt;
+	if (mPowerPelletBlinkTimer >= POWER_PELLET_BLINK_INTERVAL)
+	{
+		mPowerPelletBlinkTimer -= POWER_PELLET_BLINK_INTERVAL;
+		mPowerPelletVisible = !mPowerPelletVisible;
+	}
+}
+
 void PacmanLevel::Draw(Screen& screen, bool flashWhite)
 {
     const BMPImage& bgImage = flashWhite ? mBGImageFlash : mBGImage;
@@ -367,6 +557,70 @@ std::string PacmanLevel::GetBonusItemSpriteNameForLevel(int level) const
 	}
 
 	return "";
+}
+
+bool PacmanLevel::IsSecondFruitLevel() const
+{
+	for (const auto& properties : mBonusItemProperties)
+	{
+		if (mCurrentLevel >= static_cast<int>(properties.begin) && mCurrentLevel <= static_cast<int>(properties.end))
+		{
+			return mCurrentLevel > static_cast<int>(properties.begin);
+		}
+	}
+
+	return false;
+}
+
+void PacmanLevel::WritePelletMask(uint8_t outMask[31]) const
+{
+	for (int i = 0; i < 31; ++i)
+	{
+		outMask[i] = 0;
+	}
+
+	const size_t limit = std::min(mPellets.size(), static_cast<size_t>(31 * 8));
+	for (size_t i = 0; i < limit; ++i)
+	{
+		if (mPellets[i].isEaten)
+		{
+			outMask[i / 8] |= static_cast<uint8_t>(1u << (i % 8));
+		}
+	}
+}
+
+void PacmanLevel::ApplyPelletMask(const uint8_t inMask[31])
+{
+	const size_t limit = std::min(mPellets.size(), static_cast<size_t>(31 * 8));
+	for (size_t i = 0; i < limit; ++i)
+	{
+		mPellets[i].isEaten = ((inMask[i / 8] & (1u << (i % 8))) != 0) ? 1 : 0;
+	}
+}
+
+void PacmanLevel::SetLevelForSync(int level)
+{
+	if (level != mCurrentLevel && level >= 1)
+	{
+		mCurrentLevel = level;
+		GetBonusItemSpriteName(mBonusItemSpriteName, mBonusItem.score);
+	}
+}
+
+void PacmanLevel::GetBonusItemSyncState(int& spawned, int& eaten, uint32_t& score, uint32_t& scoreDisplayTimer) const
+{
+	spawned = mBonusItem.spawned;
+	eaten = mBonusItem.eaten;
+	score = mBonusItem.score;
+	scoreDisplayTimer = mBonusItem.scoreDisplayTimer;
+}
+
+void PacmanLevel::SyncBonusItemState(int spawned, int eaten, uint32_t score, uint32_t scoreDisplayTimer)
+{
+	mBonusItem.spawned = spawned;
+	mBonusItem.eaten = eaten;
+	mBonusItem.score = score;
+	mBonusItem.scoreDisplayTimer = scoreDisplayTimer;
 }
 
 void PacmanLevel::GetBonusItemSpriteName(std::string& spriteName, uint32_t& score) const
