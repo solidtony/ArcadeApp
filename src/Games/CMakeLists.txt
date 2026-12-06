@@ -21,7 +21,7 @@ install(TARGETS ${PROJECT_NAME}
     COMPONENT core
 )
 
-add_custom_target(games)
+add_custom_target(arcade_games)
 
 function(add_arcade_game_plugin GAME_NAME)
     set(options)
@@ -67,7 +67,7 @@ function(add_arcade_game_plugin GAME_NAME)
         )
     endif()
 
-    add_dependencies(games ${GAME_NAME})
+    add_dependencies(arcade_games ${GAME_NAME})
 endfunction()
 
 if("pacman" IN_LIST ENABLED_GAMES)
