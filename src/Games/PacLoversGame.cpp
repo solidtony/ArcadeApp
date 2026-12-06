@@ -555,7 +555,19 @@ void PacLoversGame::UpdatePlayerGhostMovement(Ghost& ghost, PacmanMovement press
 	PacmanMovement currentDirection = ghost.GetMovementDirection();
 	AARectangle ghostBBox = ghost.GetBoundingBox();
 
-	// Disallow reversing direction (180-degree turns) so the player-controlled ghost cannot hover over a dot.
+	// While vulnerable, allow full directional control (including reversing) without corner-cutting
+	if (ghost.IsVulnerable())
+	{
+		if (pressedDir != PacmanMovement::NONE
+			&& pressedDir != currentDirection
+			&& !mLevel.WillCollide(ghostBBox, pressedDir))
+		{
+			ghost.SetMovementDirection(pressedDir);
+		}
+		return;
+	}
+
+	// While alive, disallow reversing direction (180-degree turns) so the player-controlled ghost cannot hover over a dot.
 	// Only perpendicular buffered turns are accepted once the ghost has moved since its last turn.
 	if (pressedDir != PacmanMovement::NONE
 		&& pressedDir != currentDirection
