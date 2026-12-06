@@ -1,5 +1,6 @@
 #include "Utils/Utils.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cctype>
 #include <string>

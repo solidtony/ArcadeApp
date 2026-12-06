@@ -1,6 +1,6 @@
 #include "Input/GameController.h"
 
-#include <SDL2/SDL.h>
+#include <SDL.h>
 
 GameController::GameController() : mMouseMovedAction(nullptr)
 {

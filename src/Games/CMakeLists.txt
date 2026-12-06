@@ -11,12 +11,13 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 
 target_link_libraries(${PROJECT_NAME}
     PRIVATE
-        Shapes
-        Utils
+        App
 )
 
 install(TARGETS ${PROJECT_NAME}
-    DESTINATION ${CMAKE_BINARY_DIR}/dist/bin
+    RUNTIME DESTINATION ${CMAKE_BINARY_DIR}/dist/bin
+    LIBRARY DESTINATION ${CMAKE_BINARY_DIR}/dist/bin
+    ARCHIVE DESTINATION ${CMAKE_BINARY_DIR}/dist/lib
     COMPONENT core
 )
 
@@ -42,13 +43,7 @@ function(add_arcade_game_plugin GAME_NAME)
     target_link_libraries(${GAME_NAME}
         PRIVATE
             App
-            Audio
             Games
-            Graphics
-            Input
-            Scenes
-            Shapes
-            Utils
             ${GAME_LINK_LIBS}
     )
 

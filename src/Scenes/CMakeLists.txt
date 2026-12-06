@@ -1,6 +1,6 @@
 project(Scenes)
 
-add_library(${PROJECT_NAME} SHARED
+add_library(${PROJECT_NAME} OBJECT
     ArcadeScene.cpp
     ButtonOptionsScene.cpp
     GameScene.cpp
@@ -11,9 +11,4 @@ add_library(${PROJECT_NAME} SHARED
 
 target_include_directories(${PROJECT_NAME} PRIVATE
     ${CMAKE_SOURCE_DIR}/inc
-)
-
-install(TARGETS ${PROJECT_NAME}
-    DESTINATION ${CMAKE_BINARY_DIR}/dist/bin
-    COMPONENT core
 )

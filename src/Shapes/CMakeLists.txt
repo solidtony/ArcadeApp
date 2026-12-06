@@ -1,6 +1,6 @@
 project(Shapes)
 
-add_library(${PROJECT_NAME} SHARED
+add_library(${PROJECT_NAME} OBJECT
     AARectangle.cpp
     Circle.cpp
     Lines2D.cpp
@@ -11,13 +11,4 @@ add_library(${PROJECT_NAME} SHARED
 
 target_include_directories(${PROJECT_NAME} PRIVATE
     ${CMAKE_SOURCE_DIR}/inc
-)
-
-target_link_libraries(${PROJECT_NAME}
-    PRIVATE
-)
-
-install(TARGETS ${PROJECT_NAME}
-    DESTINATION ${CMAKE_BINARY_DIR}/dist/bin
-    COMPONENT core
 )

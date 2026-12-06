@@ -4,7 +4,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstring>
-#include <SDL2/SDL.h>
+#include <SDL.h>
 
 #include "Graphics/BitmapFont.h"
 #include "Graphics/BMPImage.h"
@@ -67,6 +67,9 @@ void Screen::Shutdown()
 SDL_Window* Screen::Init(uint32_t width, uint32_t height, uint32_t mag, bool fast)
 {
 	mFast = fast;
+#if defined(SDL_MAIN_HANDLED)
+	SDL_SetMainReady();
+#endif
 	if (SDL_Init(SDL_INIT_VIDEO))
 	{
 		std::cout << "SDL_Init Failed with SDL Error: " << SDL_GetError() << std::endl;
@@ -95,7 +98,11 @@ SDL_Window* Screen::Init(uint32_t width, uint32_t height, uint32_t mag, bool fas
 		mRenderer = SDL_CreateRenderer(moptrWindow, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
 		if (mRenderer == nullptr)
 		{
-			std::cout << "SDL_CreateRenderer failed" << std::endl;
+			mRenderer = SDL_CreateRenderer(moptrWindow, -1, SDL_RENDERER_SOFTWARE);
+		}
+		if (mRenderer == nullptr)
+		{
+			std::cout << "SDL_CreateRenderer failed: " << SDL_GetError() << std::endl;
 			return nullptr;
 		}
 

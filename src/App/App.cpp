@@ -1,6 +1,6 @@
 #include "App/App.h"
 
-#include <SDL2/SDL.h>
+#include <SDL.h>
 
 #include <cassert>
 #include <iostream>
@@ -216,7 +216,17 @@ Scene* App::TopScene()
 
 const std::string& App::GetBasePath()
 {
-	static std::string basePath = SDL_GetBasePath();
+	static std::string basePath = []() -> std::string
+	{
+		char* rawPath = SDL_GetBasePath();
+		if (rawPath != nullptr)
+		{
+			std::string path(rawPath);
+			SDL_free(rawPath);
+			return path;
+		}
+		return "./";
+	}();
 
 	return basePath;
 }

@@ -53,7 +53,7 @@ Vec2D& Vec2D::operator-=(const Vec2D& vecRHS)
 	return *this;
 }
 
-Vec2D Vec2D::Vec2D::operator*(float scalar) const
+Vec2D Vec2D::operator*(float scalar) const
 {
 	return Vec2D(scalar * mX, scalar * mY);
 }

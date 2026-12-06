@@ -1,6 +1,7 @@
 #include "Utils/FileCommandLoader.h"
 
 #include <fstream>
+#include <iostream>
 #include <string>
 
 #include "Graphics/Color.h"
@@ -25,9 +26,12 @@ bool FileCommandLoader::LoadFile(const std::string& filePath)
 		return false;
 	}
 
-	while (!inFile.eof())
+	while (std::getline(inFile, line))
 	{
-		std::getline(inFile, line);
+		if (!line.empty() && line.back() == '\r')
+		{
+			line.pop_back();
+		}
 
 		size_t commandPos = std::string::npos;
 
@@ -65,9 +69,12 @@ bool FileCommandLoader::LoadFile(const std::string& filePath)
 						int totalLines = std::stoi(numLines);
 						int lineNum = 0;
 
-						while (lineNum < totalLines)
+						while (lineNum < totalLines && std::getline(inFile, line))
 						{
-							std::getline(inFile, line);
+							if (!line.empty() && line.back() == '\r')
+							{
+								line.pop_back();
+							}
 
 							if (line.empty())
 							{

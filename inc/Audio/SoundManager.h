@@ -8,7 +8,7 @@
 class SoundManager
 {
 public:
-	static const int MAX_VOLUME = 128;
+	static constexpr int MAX_VOLUME = 128;
 
 	SoundManager();
 	~SoundManager();

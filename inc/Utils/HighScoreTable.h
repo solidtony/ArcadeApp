@@ -13,7 +13,7 @@ struct HighScoreEntry
 class HighScoreTable
 {
 public:
-	static const size_t MAX_ENTRIES = 10;
+	static constexpr size_t MAX_ENTRIES = 10;
 
 	bool Load(const std::string& filePath);
 	bool Save(const std::string& filePath) const;

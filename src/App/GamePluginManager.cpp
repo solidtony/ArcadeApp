@@ -1,8 +1,9 @@
 #include "App/GamePluginManager.h"
 
-#include <SDL2/SDL_loadso.h>
-#include <SDL2/SDL_error.h>
+#include <SDL_loadso.h>
+#include <SDL_error.h>
 #include <algorithm>
+#include <cctype>
 #include <filesystem>
 #include <iostream>
 
@@ -15,6 +16,10 @@ namespace
 	bool IsSharedLibraryExtension(const fs::path& path)
 	{
 		std::string ext = path.extension().string();
+		std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c)
+		{
+			return static_cast<char>(std::tolower(c));
+		});
 #if defined(_WIN32)
 		return ext == ".dll";
 #elif defined(__APPLE__)

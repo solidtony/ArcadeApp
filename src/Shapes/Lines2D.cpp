@@ -1,6 +1,6 @@
 #include "Shapes/Lines2D.h"
 
-#include <math.h>
+#include <cmath>
 
 #include "Utils/Utils.h"
 
