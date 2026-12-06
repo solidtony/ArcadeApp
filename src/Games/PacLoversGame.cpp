@@ -690,6 +690,10 @@ void PacLoversGame::Update(uint32_t dt)
 		if (mGameState == PacLoversGameState::PLAY_GAME)
 		{
 			mLevel.TickPowerPelletBlink(dt);
+			for (auto& ghost : mGhosts)
+			{
+				ghost.UpdateSpriteAnimation(dt);
+			}
 			UpdateBackgroundAudio();
 		}
 		else

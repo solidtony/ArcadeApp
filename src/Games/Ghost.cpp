@@ -162,6 +162,11 @@ void Ghost::ReleaseFromPen()
 	}
 }
 
+void Ghost::UpdateSpriteAnimation(uint32_t dt)
+{
+	mSprite.Update(dt);
+}
+
 void Ghost::ApplyNetworkState(const Vec2D& pos, PacmanMovement dir, GhostState state)
 {
 	MoveTo(pos);
@@ -182,9 +187,29 @@ void Ghost::ApplyNetworkState(const Vec2D& pos, PacmanMovement dir, GhostState s
 			mSprite.SetAnimation("ghost_vulnerable_ending", true);
 			Actor::SetMovementDirection(dir);
 		}
-		else
+		else if (state == GhostState::ALIVE)
 		{
-			SetMovementDirection(dir);
+			if (dir == PacmanMovement::NONE)
+			{
+				SetAnimation("ghost_movement_up", true);
+				Actor::SetMovementDirection(PacmanMovement::NONE);
+			}
+			else
+			{
+				SetMovementDirection(dir);
+			}
+		}
+		else if (state == GhostState::DEAD)
+		{
+			if (dir == PacmanMovement::NONE)
+			{
+				SetAnimation("ghost_dead_left", true);
+				Actor::SetMovementDirection(PacmanMovement::NONE);
+			}
+			else
+			{
+				SetMovementDirection(dir);
+			}
 		}
 	}
 	else if (dirChanged)

@@ -58,6 +58,7 @@ public:
 	inline bool IsAlive() const { return mState == GhostState::ALIVE; }
 	inline GhostState GetGhostState() const { return mState; }
 	void ApplyNetworkState(const Vec2D& pos, PacmanMovement dir, GhostState state);
+	void UpdateSpriteAnimation(uint32_t dt);
 	inline uint32_t GetPoints() const { return mPoints; }
 	inline void LockCanChangeDirection() { mCanChangeDirection = false; }
 	inline bool CanChangeDirection() const { return mCanChangeDirection; }
